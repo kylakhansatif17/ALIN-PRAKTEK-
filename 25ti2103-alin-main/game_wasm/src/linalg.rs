@@ -25,13 +25,13 @@ impl Vec2 {
     }
 
     /// TUGAS 1 (Bab 3.2): Hitung hasil kali titik `u . v`.
-    pub fn dot(self, _other: Vec2) -> f32 {
-        todo!("Implementasikan u.x * v.x + u.y * v.y")
+    pub fn dot(self, other: Vec2) -> f32 {
+        self.x * other.x + self.y * other.y
     }
 
     /// TUGAS 2 (Bab 3.2): Hitung norma Euclidean (panjang vektor) `||v||`.
     pub fn norm(self) -> f32 {
-        todo!("Implementasikan sqrt(v . v)")
+        self.dot(self).sqrt()
     }
 
     /// TUGAS 3 (Bab 3.2): Normalisasi vektor (kembalikan `(0, 0)` jika normanya kurang dari `1e-6`).
@@ -103,5 +103,26 @@ mod tests {
         assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(140.0, 100.0), 70.0, 60.0)); // Di belakang
         assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(20.0, 100.0), 70.0, 60.0)); // Terlalu jauh
         assert!(!trainer_can_see(t_pos, t_dir, Vec2::new(100.0, 60.0), 70.0, 60.0)); // Di luar FOV
+    }
+}
+
+#[cfg(test)]
+mod tests_anin {
+    use super::*;
+
+    #[test]
+    fn norm_3_4() {
+        assert!((Vec2::new(3.0, 4.0).norm() - 5.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn norm_nol() {
+        assert_eq!(Vec2::new(0.0, 0.0).norm(), 0.0);
+    }
+
+    #[test]
+    fn dot_biasa() {
+        let hasil = Vec2::new(1.0, 2.0).dot(Vec2::new(3.0, 4.0));
+        assert!((hasil - 11.0).abs() < 1e-4);
     }
 }
