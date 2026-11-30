@@ -48,23 +48,34 @@ impl Vec2 {
 
     /// TUGAS 5 (Bab 3.3): Hitung kecepatan luncur dengan mengurangi komponen yang sejajar dengan vektor normal dinding.
     /// Rumus `v_slide = v - proj_normal(v)`
-    pub fn slide_along_wall(self, _wall_normal: Vec2) -> Vec2 {
-        todo!("Implementasikan komponen ortogonal terhadap normal dinding")
+    pub fn slide_along_wall(self, wall_normal: Vec2) -> Vec2 {
+    // kecepatan dikurangi bagian yang mengarah ke dinding
+    self.sub(self.project_onto(wall_normal))
     }
+
 }
 
 /// TUGAS 6 (Bab 3.2): Deteksi pemain dalam jangkauan dan sudut pandang Trainer.
 /// Kembalikan `true` jika jarak ke pemain tidak melebihi `range` dan sudut antara arah
 /// hadap Trainer dan arah ke pemain tidak melebihi `fov_degrees / 2`.
 pub fn trainer_can_see(
-    _trainer_pos: Vec2,
-    _trainer_dir: Vec2,
-    _player_pos: Vec2,
-    _range: f32,
-    _fov_degrees: f32,
+    trainer_pos: Vec2,
+    trainer_dir: Vec2,
+    player_pos: Vec2,
+    range: f32,
+    fov_degrees: f32,
 ) -> bool {
-    let _ = PI; // Gunakan (fov_degrees * 0.5 * PI / 180.0).cos()
-    todo!("Implementasikan deteksi jarak (Norm) dan sudut pandang (Dot Product)")
+    let to_player = player_pos.sub(trainer_pos); // panah Trainer -> pemain
+    let distance = to_player.norm();
+    if distance > range {
+        return false; // terlalu jauh
+    }
+    if distance < 1e-6 {
+        return true; // posisinya berimpit
+    }
+    let cos_theta = trainer_dir.normalize().dot(to_player.normalize());
+    let cos_limit = (fov_degrees * 0.5 * PI / 180.0).cos();
+    cos_theta >= cos_limit // sudut makin kecil, cos makin besar
 }
 
 // ==========================================
@@ -124,5 +135,37 @@ mod tests_anin {
     fn dot_biasa() {
         let hasil = Vec2::new(1.0, 2.0).dot(Vec2::new(3.0, 4.0));
         assert!((hasil - 11.0).abs() < 1e-4);
+    }
+}
+
+#[cfg(test)]
+mod tests_killa {
+    use super::*;
+
+    #[test]
+    fn slide_menghapus_komponen_normal() {
+        let s = Vec2::new(3.0, -4.0).slide_along_wall(Vec2::new(0.0, 1.0));
+        assert!((s.x - 3.0).abs() < 1e-4 && s.y.abs() < 1e-4);
+        // normal bukan vektor satuan
+        let s = Vec2::new(2.0, 3.0).slide_along_wall(Vec2::new(5.0, 0.0));
+        assert!(s.x.abs() < 1e-4 && (s.y - 3.0).abs() < 1e-4);
+        // normal nol: kecepatan tetap
+        let v = Vec2::new(2.0, 3.0);
+        assert_eq!(v.slide_along_wall(Vec2::new(0.0, 0.0)), v);
+    }
+
+    #[test]
+    fn trainer_batas_jarak_dan_sudut() {
+        let t = Vec2::new(0.0, 0.0);
+        let d = Vec2::new(1.0, 0.0);
+        assert!(trainer_can_see(t, d, Vec2::new(72.0, 0.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, d, Vec2::new(72.1, 0.0), 72.0, 60.0));
+        let titik = |derajat: f32| {
+            let r = derajat.to_radians();
+            Vec2::new(50.0 * r.cos(), 50.0 * r.sin())
+        };
+        assert!(trainer_can_see(t, d, titik(29.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, d, titik(31.0), 72.0, 60.0));
+        assert!(trainer_can_see(t, d, t, 72.0, 60.0));
     }
 }
