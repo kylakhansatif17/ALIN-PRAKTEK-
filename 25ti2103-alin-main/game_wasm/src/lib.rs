@@ -75,6 +75,10 @@ impl GameEngine {
         self.spotted
     }
 
+    pub fn spotted_count(&self) -> u32 {
+        self.spotted_count
+    }
+
     pub fn get_pos_x(&self) -> f32 {
         self.player_pos.x
     }
