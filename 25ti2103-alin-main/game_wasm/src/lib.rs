@@ -123,13 +123,17 @@ impl GameEngine {
         }
         self.player_pos = next;
 
-        self.spotted = trainer_can_see(
+        let now_spotted = trainer_can_see(
             self.trainer_pos,
             self.trainer_dir,
             self.player_pos,
             72.0,
             60.0,
         );
+        if now_spotted && !self.spotted {
+            self.spotted_count += 1;
+        }
+        self.spotted = now_spotted;
         self.render();
     }
 
