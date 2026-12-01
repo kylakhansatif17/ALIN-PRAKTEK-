@@ -125,4 +125,10 @@ mod tests_anin {
         let hasil = Vec2::new(1.0, 2.0).dot(Vec2::new(3.0, 4.0));
         assert!((hasil - 11.0).abs() < 1e-4);
     }
+
+    #[test]
+    fn normalize_3_4() {
+        let n = Vec2::new(3.0, 4.0).normalize();
+        assert!((n.x - 0.6).abs() < 1e-4 && (n.y - 0.8).abs() < 1e-4);
+    }
 }
