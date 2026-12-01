@@ -41,6 +41,7 @@ pub struct GameEngine {
     trainer_pos: Vec2,
     trainer_dir: Vec2,
     spotted: bool,
+    spotted_count: u32,
     input_mask: u8,
 }
 
@@ -55,6 +56,7 @@ impl GameEngine {
             trainer_pos: Vec2::new(176.0, 96.0),
             trainer_dir: Vec2::new(-1.0, 0.0),
             spotted: false,
+            spotted_count: 0,
             input_mask: 0,
         };
         engine.render();
