@@ -125,4 +125,30 @@ mod tests_anin {
         let hasil = Vec2::new(1.0, 2.0).dot(Vec2::new(3.0, 4.0));
         assert!((hasil - 11.0).abs() < 1e-4);
     }
+
+    #[test]
+    fn normalize_3_4() {
+        let n = Vec2::new(3.0, 4.0).normalize();
+        assert!((n.x - 0.6).abs() < 1e-4 && (n.y - 0.8).abs() < 1e-4);
+    }
+
+    #[test]
+    fn jarak_batas_72() {
+        let t = Vec2::new(100.0, 100.0);
+        let kiri = Vec2::new(-1.0, 0.0);
+        assert!(trainer_can_see(t, kiri, Vec2::new(28.0, 100.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, kiri, Vec2::new(27.9, 100.0), 72.0, 60.0));
+    }
+
+    #[test]
+    fn sudut_batas_fov() {
+        let t = Vec2::new(100.0, 100.0);
+        let kiri = Vec2::new(-1.0, 0.0);
+        let di_sudut = |derajat: f32| {
+            let a = derajat.to_radians();
+            Vec2::new(100.0 - 50.0 * a.cos(), 100.0 + 50.0 * a.sin())
+        };
+        assert!(trainer_can_see(t, kiri, di_sudut(29.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, kiri, di_sudut(31.0), 72.0, 60.0));
+    }
 }
