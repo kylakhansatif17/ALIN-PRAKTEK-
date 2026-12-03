@@ -63,6 +63,7 @@
     const loginErr = document.getElementById('login-error');
     const statusEl = document.getElementById('status');
     const hudEl = document.getElementById('hud');
+    const statsEl = document.getElementById('stats');
     const saveMsgEl = document.getElementById('save-msg');
     const loginBtn = document.getElementById('btn-go');
     const saveBtn = document.getElementById('btn-save');
@@ -158,6 +159,7 @@
             ctx.putImageData(new ImageData(px, 240, 160), 0, 0);
             const posText = `(${engine.get_pos_x().toFixed(1)}, ${engine.get_pos_y().toFixed(1)})`;
             statusEl.textContent = `ID pengguna: ${userId} | Posisi: ${posText}`;
+            statsEl.textContent = `Terdeteksi: ${engine.spotted_count()}×`;
             hudEl.style.color = engine.is_spotted() ? '#f7768e' : '#a9b1d6';
             hudEl.textContent = engine.is_spotted()
               ? '⚠️ TERDETEKSI OLEH TRAINER! (Bab 3.2, hasil kali titik)'
