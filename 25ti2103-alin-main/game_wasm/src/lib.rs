@@ -201,3 +201,24 @@ impl GameEngine {
         );
     }
 }
+
+#[cfg(test)]
+mod tests_spotted {
+    use super::*;
+
+    #[test]
+    fn deteksi_berkelanjutan_dihitung_satu_kali() {
+        let mut e = GameEngine::new(150.0, 96.0); // di depan Trainer, jarak 26 px
+        for _ in 0..5 {
+            e.update();
+        }
+        assert_eq!(e.spotted_count(), 1);
+    }
+
+    #[test]
+    fn di_luar_jangkauan_tidak_dihitung() {
+        let mut e = GameEngine::new(20.0, 20.0);
+        e.update();
+        assert_eq!(e.spotted_count(), 0);
+    }
+}
