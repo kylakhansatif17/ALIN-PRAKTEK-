@@ -141,6 +141,7 @@
 
         const wasm = await wasmMod.default();
         engine = new wasmMod.GameEngine(data.pos_x, data.pos_y);
+        engine.load_spotted_count(data.spotted_count);
         const userId = data.user_id;
         upassInput.value = '';
         saveMsgEl.textContent = '';

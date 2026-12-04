@@ -79,6 +79,11 @@ impl GameEngine {
         self.spotted_count
     }
 
+    // Memuat jumlah deteksi yang sebelumnya tersimpan di database.
+    pub fn load_spotted_count(&mut self, saved_count: u32) {
+        self.spotted_count = saved_count;
+    }
+
     pub fn get_pos_x(&self) -> f32 {
         self.player_pos.x
     }
