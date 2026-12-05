@@ -194,6 +194,7 @@
           body: JSON.stringify({
             pos_x: engine.get_pos_x(),
             pos_y: engine.get_pos_y(),
+            spotted_count: engine.spotted_count(),
           }),
         });
         if (resp.status === 401) {
