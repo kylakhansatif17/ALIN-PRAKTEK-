@@ -36,21 +36,29 @@ impl Vec2 {
 
     /// TUGAS 3 (Bab 3.2): Normalisasi vektor (kembalikan `(0, 0)` jika normanya kurang dari `1e-6`).
     pub fn normalize(self) -> Vec2 {
-        todo!("Implementasikan v / ||v||")
+        let length = self.norm();
+        if length < 1e-6 {
+            return Vec2::new(0.0, 0.0);
+        }
+        self.scale(1.0 / length)
     }
 
     /// TUGAS 4 (Bab 3.3): Proyeksikan vektor `u` (`self`) secara ortogonal pada vektor `a`.
     /// Rumus `proj_a(u) = ((u . a) / (a . a)) * a`
     /// Kembalikan `(0, 0)` jika `a . a` kurang dari `1e-12` untuk menghindari pembagian dengan nol.
-    pub fn project_onto(self, _a: Vec2) -> Vec2 {
-        todo!("Implementasikan proyeksi ortogonal")
+    pub fn project_onto(self, a: Vec2) -> Vec2 {
+        let length_squared = a.dot(a);
+        if length_squared < 1e-12 {
+            return Vec2::new(0.0, 0.0);
+        }
+        a.scale(self.dot(a) / length_squared)
     }
 
     /// TUGAS 5 (Bab 3.3): Hitung kecepatan luncur dengan mengurangi komponen yang sejajar dengan vektor normal dinding.
     /// Rumus `v_slide = v - proj_normal(v)`
     pub fn slide_along_wall(self, wall_normal: Vec2) -> Vec2 {
-    // kecepatan dikurangi bagian yang mengarah ke dinding
-    self.sub(self.project_onto(wall_normal))
+        // kecepatan dikurangi bagian yang mengarah ke dinding
+        self.sub(self.project_onto(wall_normal))
     }
 
 }
@@ -136,6 +144,76 @@ mod tests_anin {
         let hasil = Vec2::new(1.0, 2.0).dot(Vec2::new(3.0, 4.0));
         assert!((hasil - 11.0).abs() < 1e-4);
     }
+
+    #[test]
+    fn normalize_3_4() {
+        let n = Vec2::new(3.0, 4.0).normalize();
+        assert!((n.x - 0.6).abs() < 1e-4 && (n.y - 0.8).abs() < 1e-4);
+    }
+
+    #[test]
+    fn jarak_batas_72() {
+        let t = Vec2::new(100.0, 100.0);
+        let kiri = Vec2::new(-1.0, 0.0);
+        assert!(trainer_can_see(t, kiri, Vec2::new(28.0, 100.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, kiri, Vec2::new(27.9, 100.0), 72.0, 60.0));
+    }
+
+    #[test]
+    fn sudut_batas_fov() {
+        let t = Vec2::new(100.0, 100.0);
+        let kiri = Vec2::new(-1.0, 0.0);
+        let di_sudut = |derajat: f32| {
+            let a = derajat.to_radians();
+            Vec2::new(100.0 - 50.0 * a.cos(), 100.0 + 50.0 * a.sin())
+        };
+        assert!(trainer_can_see(t, kiri, di_sudut(29.0), 72.0, 60.0));
+        assert!(!trainer_can_see(t, kiri, di_sudut(31.0), 72.0, 60.0));
+    }
+}
+
+#[cfg(test)]
+mod tests_joce {
+    use super::*;
+
+    #[test]
+    fn normalize_menjaga_arah_dan_panjang_satuan() {
+        let v = Vec2::new(-6.0, 8.0);
+        let n = v.normalize();
+        assert!((n.x + 0.6).abs() < 1e-6);
+        assert!((n.y - 0.8).abs() < 1e-6);
+        assert!((n.norm() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn normalize_guard_nol_dan_batas_toleransi() {
+        let zero = Vec2::new(0.0, 0.0);
+        assert_eq!(zero.normalize(), zero);
+        assert_eq!(Vec2::new(0.5e-6, 0.0).normalize(), zero);
+        assert!((Vec2::new(1e-6, 0.0).normalize().x - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn proyeksi_pada_vektor_miring_non_unit() {
+        let v = Vec2::new(2.0, 3.0);
+        let a = Vec2::new(2.0, 2.0);
+        let p = v.project_onto(a);
+        assert!((p.x - 2.5).abs() < 1e-6);
+        assert!((p.y - 2.5).abs() < 1e-6);
+        assert!(v.sub(p).dot(a).abs() < 1e-6);
+        assert_eq!(v.project_onto(a.scale(3.0)), p);
+    }
+
+    #[test]
+    fn proyeksi_guard_nol_dan_batas_toleransi() {
+        let v = Vec2::new(2.0, 3.0);
+        let zero = Vec2::new(0.0, 0.0);
+        assert_eq!(v.project_onto(zero), zero);
+        assert_eq!(v.project_onto(Vec2::new(0.5e-6, 0.0)), zero);
+        let p = v.project_onto(Vec2::new(1e-6, 0.0));
+        assert!((p.x - 2.0).abs() < 1e-5);
+        assert_eq!(p.y, 0.0);
+    }
 }
 
 #[cfg(test)]
@@ -167,5 +245,40 @@ mod tests_killa {
         assert!(trainer_can_see(t, d, titik(29.0), 72.0, 60.0));
         assert!(!trainer_can_see(t, d, titik(31.0), 72.0, 60.0));
         assert!(trainer_can_see(t, d, t, 72.0, 60.0));
+    }
+}
+
+#[cfg(test)]
+mod tests_review_joce {
+    use super::*;
+
+    #[test]
+    fn trainer_tepat_30_derajat_kedua_sisi() {
+        // FOV 60 derajat mencakup batas -30 dan +30 derajat.
+        for pos in [Vec2::new(0.0, 0.0), Vec2::new(176.0, 96.0)] {
+            for facing in [-1.0_f32, 1.0_f32] {
+                let dir = Vec2::new(facing, 0.0);
+                for degrees in [-30.0_f32, 30.0_f32] {
+                    let angle = degrees.to_radians();
+                    let player = pos.add(Vec2::new(
+                        facing * 50.0 * angle.cos(),
+                        50.0 * angle.sin(),
+                    ));
+                    assert!(trainer_can_see(pos, dir, player, 72.0, 60.0),
+                        "pos={pos:?}, facing={facing}, degrees={degrees}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn trainer_sedikit_di_luar_30_derajat_tidak_terdeteksi() {
+        let pos = Vec2::new(176.0, 96.0);
+        let dir = Vec2::new(-1.0, 0.0);
+        for degrees in [-30.01_f32, 30.01_f32] {
+            let angle = degrees.to_radians();
+            let player = pos.add(Vec2::new(-50.0 * angle.cos(), 50.0 * angle.sin()));
+            assert!(!trainer_can_see(pos, dir, player, 72.0, 60.0));
+        }
     }
 }
