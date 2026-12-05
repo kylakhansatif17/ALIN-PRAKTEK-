@@ -168,3 +168,9 @@ Unggah hasil pekerjaanmu pada penugasan di **Microsoft Teams** dengan menyertaka
 2. **Berkas `server/game.db`** hasil pengujianmu sendiri di dalam paket pengumpulan (berisi minimal satu akun dengan nama atau NIM-mu, serta kolom baru hasil migrasi SQLite). *(Catatan: apabila kamu juga meng-commit ke Git pribadi, file `.db` ada di `.gitignore`, sehingga perlu ditambahkan eksplisit dengan `git add -f server/game.db`.)*
 3. **Penjelasan singkat (3-5 kalimat)** di bagian bawah `README.md` (dan pada Isian 5.1 di Jobsheet) mengenai **modifikasi vektor** yang kamu buat.
 4. **Berkas [`docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx`](docs/JOBSHEET_BAB3_VECTOR_VALLEY.docx)** yang telah diisi lengkap (potongan kode, tangkapan layar yang menunjukkan terminal, peramban, dan isi `game.db`, serta jawaban analisis).
+
+---
+
+## 8. Modifikasi Vektor
+
+Trainer sekarang berpatroli bolak-balik antara P1 = (176, 96) dan P2 = (112, 96). Pada tiap frame, vektor selisih d = p_tujuan − p_trainer dinormalisasi menjadi trainer_dir = d / ‖d‖, lalu posisi digeser sejauh 0,5 px searah vektor satuan itu. Karena trainer_dir ikut berubah, sudut pandang deteksi (hasil kali titik dengan arah ke pemain) ikut bergerak, dan pemain hanya terdeteksi saat berada di depan Trainer. Selain itu ada Wind Zone yang menambahkan vektor dorong w = (0,6; 0) ke kecepatan pemain (v + w), serta garis vektor arah hadap Trainer yang digambar di layar. Fitur diuji dengan unit test (patroli bolak-balik dengan arah satuan, zona angin menambah kecepatan, deteksi dihitung satu kali) dan dicoba langsung di browser.
