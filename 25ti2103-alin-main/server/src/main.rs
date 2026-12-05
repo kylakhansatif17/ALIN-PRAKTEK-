@@ -49,6 +49,7 @@ struct AuthRes {
     user_id: i64,
     pos_x: f32,
     pos_y: f32,
+    spotted_count: u32,
 }
 
 #[derive(Serialize)]
@@ -60,6 +61,7 @@ struct ErrRes {
 struct SaveReq {
     pos_x: f32,
     pos_y: f32,
+    spotted_count: u32,
 }
 
 fn api_error(status: StatusCode, message: &str) -> ApiError {
@@ -119,6 +121,21 @@ fn migrate_passwords(conn: &mut Connection) -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
+// Periksa dan ubah skema dalam satu transaksi agar aman saat startup berulang.
+fn migrate_stats(conn: &mut Connection) -> rusqlite::Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let has_spotted_count = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('player_saves') WHERE name = 'spotted_count')",
+        [],
+        |row| row.get::<_, bool>(0),
+    )?;
+    if !has_spotted_count {
+        tx.execute_batch(include_str!("../../migrations/02_add_stats.sql"))?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 fn resolve_paths() -> (PathBuf, PathBuf) {
     if Path::new("../public").is_dir() {
         (PathBuf::from("game.db"), PathBuf::from("../public"))
@@ -135,6 +152,7 @@ async fn main() {
     let init_sql = include_str!("../../migrations/01_init.sql");
     conn.execute_batch(init_sql).expect("Gagal menjalankan migrasi SQLite");
     migrate_passwords(&mut conn).expect("Gagal menjalankan migrasi kata sandi");
+    migrate_stats(&mut conn).expect("Gagal menjalankan migrasi statistik");
 
     let state = Arc::new(AppState {
         db: Mutex::new(conn),
@@ -211,17 +229,20 @@ fn authenticate(db: &Mutex<Connection>, req: AuthReq) -> Result<AuthRes, ApiErro
         [user_id],
     )
     .map_err(internal_error)?;
-    let (pos_x, pos_y) = conn
+    let (pos_x, pos_y, spotted_count) = conn
         .query_row(
-            "SELECT pos_x, pos_y FROM player_saves WHERE user_id = ?1",
+            "SELECT pos_x, pos_y, spotted_count
+            FROM player_saves WHERE user_id = ?1",
             [user_id],
-            |row| Ok((row.get(0)?, row.get(1)?)),
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .map_err(internal_error)?;
+
     Ok(AuthRes {
         user_id,
         pos_x,
         pos_y,
+        spotted_count,
     })
 }
 
@@ -301,8 +322,8 @@ async fn save_progress(
     };
     let conn = lock(&state.db)?;
     let affected = conn.execute(
-        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?3",
-        params![req.pos_x, req.pos_y, user_id],
+        "UPDATE player_saves SET pos_x = ?1, pos_y = ?2, spotted_count = ?3, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?4",
+        params![req.pos_x, req.pos_y, req.spotted_count, user_id],
     ).map_err(internal_error)?;
     if affected == 0 {
         return Err(api_error(
@@ -311,4 +332,60 @@ async fn save_progress(
         ));
     }
     Ok("OK")
+}
+
+#[cfg(test)]
+mod tests_stats_migration {
+    use super::*;
+
+    fn initial_database() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(include_str!("../../migrations/01_init.sql")).unwrap();
+        conn
+    }
+
+    #[test]
+    fn database_baru_memiliki_kolom_dan_default_nol() {
+        let mut conn = initial_database();
+        migrate_stats(&mut conn).unwrap();
+        let column: (String, i64, String) = conn.query_row(
+            "SELECT type, [notnull], dflt_value FROM pragma_table_info('player_saves') WHERE name = 'spotted_count'",
+            [], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).unwrap();
+        assert_eq!(column, ("INTEGER".into(), 1, "0".into()));
+        conn.execute_batch("INSERT INTO users (id, username, password_hash) VALUES (1, 'uji-baru', 'hash-uji');
+            INSERT INTO player_saves (user_id) VALUES (1);").unwrap();
+        let count: i64 = conn.query_row("SELECT spotted_count FROM player_saves WHERE user_id = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn migrasi_database_lama_mempertahankan_akun_dan_posisi() {
+        let mut conn = initial_database();
+        conn.execute_batch("INSERT INTO users (id, username, password_hash) VALUES (1, 'uji-lama', 'hash-lama');
+            INSERT INTO player_saves (user_id, pos_x, pos_y, map_id, updated_at)
+            VALUES (1, 48.5, 80.25, 'vector_valley', '2026-12-01 12:00:00');").unwrap();
+        migrate_stats(&mut conn).unwrap();
+        let saved: (String, String, f64, f64, String, String, i64) = conn.query_row(
+            "SELECT username, password_hash, pos_x, pos_y, map_id, updated_at, spotted_count
+             FROM users JOIN player_saves ON users.id = player_saves.user_id",
+            [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+        ).unwrap();
+        assert_eq!(saved, ("uji-lama".into(), "hash-lama".into(), 48.5, 80.25,
+            "vector_valley".into(), "2026-12-01 12:00:00".into(), 0));
+    }
+
+    #[test]
+    fn migrasi_berulang_mempertahankan_statistik_tersimpan() {
+        let mut conn = initial_database();
+        // Simulasikan database yang sudah dimigrasi sebelumnya.
+        conn.execute_batch(include_str!("../../migrations/02_add_stats.sql")).unwrap();
+        conn.execute_batch("INSERT INTO users (id, username, password_hash) VALUES (1, 'uji-restart', 'hash-uji');
+            INSERT INTO player_saves (user_id, spotted_count) VALUES (1, 7);").unwrap();
+        for _ in 0..2 {
+            migrate_stats(&mut conn).unwrap();
+            let count: i64 = conn.query_row("SELECT spotted_count FROM player_saves WHERE user_id = 1", [], |r| r.get(0)).unwrap();
+            assert_eq!(count, 7);
+        }
+    }
 }
