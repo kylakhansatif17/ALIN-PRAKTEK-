@@ -60,6 +60,7 @@ impl Vec2 {
         // kecepatan dikurangi bagian yang mengarah ke dinding
         self.sub(self.project_onto(wall_normal))
     }
+
 }
 
 /// TUGAS 6 (Bab 3.2): Deteksi pemain dalam jangkauan dan sudut pandang Trainer.
