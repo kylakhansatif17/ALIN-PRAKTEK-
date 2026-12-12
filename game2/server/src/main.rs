@@ -472,4 +472,18 @@ async fn save_progress(
             let good = conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [user]);
             assert!(good.is_ok(), "nilai 1 harus diterima");
         }
+
+        
+        #[test]
+        fn unique_user_item_mencegah_item_ganda() {
+            let conn = fresh_db();
+            let user = add_user(&conn, "uji-unique");
+            add_vector(&conn, user, 0, "A", 1.0, 2.0).unwrap();
+            assert!(add_vector(&conn, user, 0, "A", 1.0, 2.0).is_err(), "item sama untuk pemain sama harus ditolak");
+            assert!(add_vector(&conn, user, 1, "B", 2.0, 4.0).is_ok(), "item lain tetap boleh");
+            let count: i64 = conn
+                .query_row("SELECT COUNT(*) FROM player_vectors WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(count, 2);
+        }
 }
