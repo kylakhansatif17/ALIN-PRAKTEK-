@@ -458,3 +458,39 @@ async fn battle_logs(
     .map_err(internal_error)??;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(logs)))
 }
+
+
+#[cfg(test)]
+mod tests_kyla {
+    use super::*;
+
+    const AKUN_UJI: &str = "uji-sprint03";
+
+    fn db_memori() -> Connection {
+        let mut conn = Connection::open_in_memory().expect("buka database memori");
+        migrate_schema(&mut conn).expect("jalankan migrasi");
+        conn
+    }
+
+    // Tes tidak login, jadi password_hash cukup diisi teks tiruan.
+    fn buat_akun(conn: &Connection, username: &str) -> i64 {
+        conn.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?1, 'hash-tiruan')",
+            [username],
+        )
+        .expect("buat akun");
+        let user_id = conn.last_insert_rowid();
+        conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [user_id])
+            .expect("buat player_saves");
+        user_id
+    }
+
+    #[test]
+    fn akun_uji_bisa_dibuat_di_database_memori() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+
+        let user = find_user(&conn, AKUN_UJI).expect("cari akun");
+        assert_eq!(user.map(|(id, _)| id), Some(user_id));
+    }
+}
