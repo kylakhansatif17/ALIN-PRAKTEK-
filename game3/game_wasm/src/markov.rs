@@ -117,3 +117,20 @@ mod tests {
         assert_eq!(sample([1.0, 0.0], seed), (0, 1_196_435_762));
     }
 }
+
+#[cfg(test)]
+mod tests_anin {
+    use super::*;
+
+    const CUACA: Transition<3> = [[0.70, 0.25, 0.10], [0.25, 0.50, 0.35], [0.05, 0.25, 0.55]];
+
+    #[test]
+    fn advance_cuaca_memilih_kolom_dan_menjaga_jumlah_satu() {
+        let dari_cerah = advance([1.0, 0.0, 0.0], CUACA);
+        assert!((dari_cerah[0] - 0.70).abs() < 1e-12);
+        assert!((dari_cerah[1] - 0.25).abs() < 1e-12);
+        assert!((dari_cerah[2] - 0.05).abs() < 1e-12);
+        let campuran = advance([0.2, 0.3, 0.5], CUACA);
+        assert!((campuran.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+}
