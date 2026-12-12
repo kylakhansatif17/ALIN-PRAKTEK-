@@ -404,3 +404,142 @@ async fn save_progress(
     tx.commit().map_err(internal_error)?;
     Ok("OK")
 }
+
+#[cfg(test)]
+    mod migration_tests {
+        use super::*;
+
+        /// Database SQLite di memori yang sudah dimigrasi lewat migrate_schema.
+        fn fresh_db() -> Connection {
+            let mut conn = Connection::open_in_memory().expect("database memori");
+            migrate_schema(&mut conn).expect("migrate_schema harus berhasil");
+            conn
+        }
+
+        /// Foreign key aktif, jadi tabel users harus terisi sebelum player_vectors.
+        fn add_user(conn: &Connection, name: &str) -> i64 {
+            conn.execute(
+                "INSERT INTO users (username, password_hash) VALUES (?1, 'hash-uji')",
+                [name],
+            )
+            .expect("insert users");
+            conn.last_insert_rowid()
+        }
+
+        fn add_vector(conn: &Connection, user: i64, item: i64, label: &str, x: f64, y: f64) -> rusqlite::Result<usize> {
+            conn.execute(
+                "INSERT INTO player_vectors (user_id, item_id, label, x, y) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![user, item, label, x, y],
+            )
+        }
+
+        fn table_exists(conn: &Connection, name: &str) -> bool {
+            conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+                [name],
+                |row| row.get(0),
+            )
+            .unwrap()
+        }
+
+        #[test]
+        fn helper_menyiapkan_database_memori() {
+            let conn = fresh_db();
+            let id = add_user(&conn, "uji-helper");
+            assert!(id > 0);
+            assert!(table_exists(&conn, "users"));
+        }
+
+        
+        #[test]
+        fn migrasi_02b_membuat_player_vectors_dan_bridge_open_default_0() {
+            let conn = fresh_db();
+            assert!(table_exists(&conn, "player_vectors"));
+            let user = add_user(&conn, "uji-default");
+            conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [user]).unwrap();
+            let open: i64 = conn
+                .query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(open, 0, "jembatan harus tertutup secara default");
+        }
+
+        #[test]
+        fn bridge_open_menolak_nilai_selain_0_dan_1() {
+            let conn = fresh_db();
+            let user = add_user(&conn, "uji-check");
+            let bad = conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 2)", [user]);
+            assert!(bad.is_err(), "nilai 2 harus ditolak CHECK constraint");
+            let good = conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [user]);
+            assert!(good.is_ok(), "nilai 1 harus diterima");
+        }
+
+        
+        #[test]
+        fn unique_user_item_mencegah_item_ganda() {
+            let conn = fresh_db();
+            let user = add_user(&conn, "uji-unique");
+            add_vector(&conn, user, 0, "A", 1.0, 2.0).unwrap();
+            assert!(add_vector(&conn, user, 0, "A", 1.0, 2.0).is_err(), "item sama untuk pemain sama harus ditolak");
+            assert!(add_vector(&conn, user, 1, "B", 2.0, 4.0).is_ok(), "item lain tetap boleh");
+            let count: i64 = conn
+                .query_row("SELECT COUNT(*) FROM player_vectors WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(count, 2);
+        }
+
+        
+        #[test]
+        fn schema_migrations_mencatat_dua_migrasi_dan_migrasi_ulang_aman() {
+            let mut conn = fresh_db();
+            let names = |conn: &Connection| -> Vec<String> {
+                let mut stmt = conn.prepare("SELECT name FROM schema_migrations ORDER BY name").unwrap();
+                let rows = stmt.query_map([], |r| r.get::<_, String>(0)).unwrap();
+                rows.map(|r| r.unwrap()).collect()
+            };
+            assert_eq!(names(&conn), ["01_init.sql", "02b_player_vectors.sql"]);
+            migrate_schema(&mut conn).expect("migrasi ulang tidak boleh gagal");
+            assert_eq!(names(&conn), ["01_init.sql", "02b_player_vectors.sql"], "tidak boleh ada catatan ganda");
+        }
+
+        
+        #[test]
+        fn data_dua_pemain_terpisah() {
+            let conn = fresh_db();
+            let (p1, p2) = (add_user(&conn, "pemain-1"), add_user(&conn, "pemain-2"));
+            add_vector(&conn, p1, 0, "A", 1.0, 2.0).unwrap();
+            add_vector(&conn, p1, 1, "B", 2.0, 4.0).unwrap();
+            add_vector(&conn, p2, 2, "C", 1.0, 1.0).unwrap();
+            let labels = |user: i64| -> Vec<String> {
+                let mut stmt = conn.prepare("SELECT label FROM player_vectors WHERE user_id = ?1 ORDER BY item_id").unwrap();
+                let rows = stmt.query_map([user], |r| r.get::<_, String>(0)).unwrap();
+                rows.map(|r| r.unwrap()).collect()
+            };
+            assert_eq!(labels(p1), ["A", "B"]);
+            assert_eq!(labels(p2), ["C"]);
+            conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [p1]).unwrap();
+            conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [p2]).unwrap();
+            let open = |user: i64| -> i64 {
+                conn.query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0)).unwrap()
+            };
+            assert_eq!((open(p1), open(p2)), (1, 0), "jembatan pemain lain tidak boleh ikut terbuka");
+        }
+
+        
+        #[test]
+        fn inventori_dan_bridge_open_bertahan_setelah_migrasi_ulang() {
+            let mut conn = fresh_db();
+            let user = add_user(&conn, "uji-persisten");
+            add_vector(&conn, user, 0, "A", 1.0, 2.0).unwrap();
+            add_vector(&conn, user, 3, "D", 1.0, -1.0).unwrap();
+            conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [user]).unwrap();
+            migrate_schema(&mut conn).expect("migrasi ulang");
+            let count: i64 = conn
+                .query_row("SELECT COUNT(*) FROM player_vectors WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            let open: i64 = conn
+                .query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(count, 2, "inventori tidak boleh hilang");
+            assert_eq!(open, 1, "jembatan terbuka tidak boleh kembali tertutup");
+        }
+}
