@@ -486,4 +486,18 @@ async fn save_progress(
                 .unwrap();
             assert_eq!(count, 2);
         }
+
+        
+        #[test]
+        fn schema_migrations_mencatat_dua_migrasi_dan_migrasi_ulang_aman() {
+            let mut conn = fresh_db();
+            let names = |conn: &Connection| -> Vec<String> {
+                let mut stmt = conn.prepare("SELECT name FROM schema_migrations ORDER BY name").unwrap();
+                let rows = stmt.query_map([], |r| r.get::<_, String>(0)).unwrap();
+                rows.map(|r| r.unwrap()).collect()
+            };
+            assert_eq!(names(&conn), ["01_init.sql", "02b_player_vectors.sql"]);
+            migrate_schema(&mut conn).expect("migrasi ulang tidak boleh gagal");
+            assert_eq!(names(&conn), ["01_init.sql", "02b_player_vectors.sql"], "tidak boleh ada catatan ganda");
+        }
 }
