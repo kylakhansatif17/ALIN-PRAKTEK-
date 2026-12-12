@@ -620,4 +620,28 @@ mod tests_kyla {
         let giliran_nol = progres(0, &[], Some(turn));
         assert_eq!(status_validasi(giliran_nol), Some(StatusCode::BAD_REQUEST));
     }
+
+    
+    #[test]
+    fn data_pemain_terpisah_dan_bertahan_setelah_migrasi_ulang() {
+        let conn = db_memori();
+        let pemain_a = buat_akun(&conn, AKUN_UJI);
+        let pemain_b = buat_akun(&conn, "uji-sprint03-b");
+        let db = Mutex::new(conn);
+
+        simpan(&db, pemain_a, progres(1, &[1], Some(giliran(20))));
+        simpan(&db, pemain_b, progres(2, &[3], None));
+
+        let mut conn = db.lock().expect("kunci database");
+        migrate_schema(&mut conn).expect("migrasi ulang");
+
+        let a = read_progress(&conn, pemain_a).expect("baca pemain A").state;
+        let b = read_progress(&conn, pemain_b).expect("baca pemain B").state;
+        assert_eq!((a.weather, a.catches), (1, vec![1]));
+        assert_eq!((b.weather, b.catches), (2, vec![3]));
+        drop(conn);
+
+        assert_eq!(jumlah_log(&db, pemain_a), 1);
+        assert_eq!(jumlah_log(&db, pemain_b), 0);
+    }
 }
