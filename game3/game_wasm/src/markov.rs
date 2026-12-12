@@ -1,3 +1,7 @@
+/// Jumlah kuadrat berulang: P^(2^48) cukup untuk menyatu pada rantai yang lambat.
+const SQUARINGS: usize = 48;
+/// Batas selisih dua kolom agar dianggap menyatu ke distribusi yang sama.
+const COLUMN_TOLERANCE: f64 = 1e-9;
 pub type Distribution<const N: usize = 2> = [f64; N];
 pub type Transition<const N: usize = 2> = [Distribution<N>; N];
 
@@ -22,7 +26,7 @@ pub fn stationary(transition: Transition) -> Distribution {
     // Iterasi pangkat dipercepat: kuadratkan P berulang kali (P, P^2, P^4, ...).
     // Tiap kolom P^k sama dengan P^k dikali vektor basis, jadi advance() dipakai ulang.
     let mut power = transition;
-    for _ in 0..48 {
+    for _ in 0..SQUARINGS {
         let mut next = [[0.0; 2]; 2];
         for column in 0..2 {
             let source = [power[0][column], power[1][column]];
@@ -37,7 +41,9 @@ pub fn stationary(transition: Transition) -> Distribution {
     let first = [power[0][0], power[1][0]];
     let second = [power[0][1], power[1][1]];
     // Rantai periodik atau identitas: kolom tidak menyatu, pakai distribusi seragam.
-    if (first[0] - second[0]).abs() > 1e-9 || (first[1] - second[1]).abs() > 1e-9 {
+        if (first[0] - second[0]).abs() > COLUMN_TOLERANCE
+        || (first[1] - second[1]).abs() > COLUMN_TOLERANCE
+    {
         return [0.5, 0.5];
     }
     let total = first[0] + first[1];
