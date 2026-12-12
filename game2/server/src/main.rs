@@ -404,3 +404,50 @@ async fn save_progress(
     tx.commit().map_err(internal_error)?;
     Ok("OK")
 }
+
+#[cfg(test)]
+    mod migration_tests {
+        use super::*;
+
+        /// Database SQLite di memori yang sudah dimigrasi lewat migrate_schema.
+        fn fresh_db() -> Connection {
+            let mut conn = Connection::open_in_memory().expect("database memori");
+            migrate_schema(&mut conn).expect("migrate_schema harus berhasil");
+            conn
+        }
+
+        /// Foreign key aktif, jadi tabel users harus terisi sebelum player_vectors.
+        fn add_user(conn: &Connection, name: &str) -> i64 {
+            conn.execute(
+                "INSERT INTO users (username, password_hash) VALUES (?1, 'hash-uji')",
+                [name],
+            )
+            .expect("insert users");
+            conn.last_insert_rowid()
+        }
+
+        fn add_vector(conn: &Connection, user: i64, item: i64, label: &str, x: f64, y: f64) -> rusqlite::Result<usize> {
+            conn.execute(
+                "INSERT INTO player_vectors (user_id, item_id, label, x, y) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![user, item, label, x, y],
+            )
+        }
+
+        fn table_exists(conn: &Connection, name: &str) -> bool {
+            conn.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+                [name],
+                |row| row.get(0),
+            )
+            .unwrap()
+        }
+
+        #[test]
+        fn helper_menyiapkan_database_memori() {
+            let conn = fresh_db();
+            let id = add_user(&conn, "uji-helper");
+            assert!(id > 0);
+            assert!(table_exists(&conn, "users"));
+        }
+    }
+
