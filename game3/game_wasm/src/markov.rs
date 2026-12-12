@@ -141,4 +141,18 @@ mod tests_anin {
         let pi = stationary([[0.8, 0.3], [0.2, 0.7]]);
         assert!((pi[0] + pi[1] - 1.0).abs() < 1e-12);
     }
+
+    #[test]
+    fn sample_reprodusibel_dan_mendekati_distribusi() {
+        assert_eq!(sample([0.3, 0.7], 42), sample([0.3, 0.7], 42));
+        let (mut seed, mut nol) = (7_u32, 0);
+        for _ in 0..1000 {
+            let (state, berikutnya) = sample([0.3, 0.7], seed);
+            seed = berikutnya;
+            if state == 0 {
+                nol += 1;
+            }
+        }
+        assert!((250..=350).contains(&nol), "state 0 muncul {nol} kali");
+    }
 }
