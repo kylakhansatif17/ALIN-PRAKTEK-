@@ -36,8 +36,8 @@ pub const TREES: [(i32, i32, i32); 11] = [
     (110, 204, 1),
     (256, 40, 1),
     (276, 204, 1),
-    (340, 200, 1),
-    (306, 150, 2),
+    (352, 160, 1),
+    (314, 150, 2),
 ];
 /// Rumah: pojok kiri atas sprite 64x52.
 const HOUSE: (i32, i32) = (296, 28);
@@ -45,10 +45,10 @@ const HOUSE: (i32, i32) = (296, 28);
 const HOUSE_SOLID: (i32, i32, i32, i32) = (298, 38, 60, 42);
 /// Kado: (x, y, nomor warna). Ukuran 10x10.
 pub const GIFTS: [(i32, i32, usize); 9] = [
-    (298, 198, 0),
-    (312, 204, 1),
-    (332, 199, 2),
-    (346, 205, 3),
+    (306, 198, 0),
+    (320, 204, 1),
+    (340, 199, 2),
+    (354, 205, 3),
     (298, 86, 0),
     (352, 88, 2),
     (42, 168, 1),
@@ -75,14 +75,35 @@ fn inside(px: f32, py: f32, x: i32, y: i32, w: i32, h: i32) -> bool {
     px >= x as f32 && px < (x + w) as f32 && py >= y as f32 && py < (y + h) as f32
 }
 
+/// Menjalankan `f` untuk tiap area penghalang (x, y, lebar, tinggi) dan
+/// berhenti begitu ada yang mengembalikan true.
+fn any_solid(mut f: impl FnMut(i32, i32, i32, i32) -> bool) -> bool {
+    TREES.iter().any(|&(x, y, s)| f(x + 3 * s, y + 13 * s, 10 * s, 11 * s))
+        || f(HOUSE_SOLID.0, HOUSE_SOLID.1, HOUSE_SOLID.2, HOUSE_SOLID.3)
+        || GIFTS.iter().any(|&(x, y, _)| f(x, y + 2, 10, 8))
+        || SNOWMEN.iter().any(|&(x, y)| f(x + 2, y + 10, 10, 10))
+        || LAMPS.iter().any(|&(x, y)| f(x + 2, y + 14, 4, 4))
+}
+
 /// Benar jika titik dunia (px, py) berada di dalam benda yang tidak bisa
 /// dilewati. Dipanggil dari `is_solid` di lib.rs.
 pub fn solid_at(px: f32, py: f32) -> bool {
-    TREES.iter().any(|&(x, y, s)| inside(px, py, x + 3 * s, y + 13 * s, 10 * s, 11 * s))
-        || inside(px, py, HOUSE_SOLID.0, HOUSE_SOLID.1, HOUSE_SOLID.2, HOUSE_SOLID.3)
-        || GIFTS.iter().any(|&(x, y, _)| inside(px, py, x, y + 2, 10, 8))
-        || SNOWMEN.iter().any(|&(x, y)| inside(px, py, x + 2, y + 10, 10, 10))
-        || LAMPS.iter().any(|&(x, y)| inside(px, py, x + 2, y + 14, 4, 4))
+    any_solid(|x, y, w, h| inside(px, py, x, y, w, h))
+}
+
+/// Benar jika persegi dunia (x0, y0)-(x1, y1) menyentuh penghalang.
+pub fn box_hits(x0: f32, y0: f32, x1: f32, y1: f32) -> bool {
+    any_solid(|x, y, w, h| {
+        (x as f32) < x1 && ((x + w) as f32) > x0 && (y as f32) < y1 && ((y + h) as f32) > y0
+    })
+}
+
+/// Tabrakan seluruh kereta (kereta luncur dan dua rusa, lebar 40 piksel di
+/// tingkat kaki) untuk pemain di posisi (x, y). Gambar kereta jauh lebih
+/// lebar daripada kotak tabrakan pemain 16x16, jadi rusa tidak boleh
+/// menembus pohon, rumah, atau kado.
+pub fn sleigh_hits(x: f32, y: f32) -> bool {
+    box_hits(x - 12.0, y + 6.0, x + 28.0, y + 13.9)
 }
 
 const SLEIGH_WIDTH: i32 = 44;
@@ -361,11 +382,12 @@ impl GameEngine {
 mod tests {
     use super::*;
 
-    /// Kotak tabrakan pemain sama seperti hits_wall: x+2..x+13.9, y+2..y+13.9.
+    /// Pemain terhalang jika kotak 16x16 atau seluruh kereta menyentuh dekorasi.
     fn player_blocked(x: f32, y: f32) -> bool {
         [(2.0, 2.0), (13.9, 2.0), (2.0, 13.9), (13.9, 13.9)]
             .iter()
             .any(|&(dx, dy)| solid_at(x + dx, y + dy))
+            || sleigh_hits(x, y)
     }
 
     #[test]
@@ -388,7 +410,7 @@ mod tests {
     fn pohon_rumah_dan_kado_menjadi_penghalang() {
         assert!(solid_at(26.0, 40.0), "batang pohon pertama harus padat");
         assert!(solid_at(310.0, 60.0), "badan rumah harus padat");
-        assert!(solid_at(300.0, 202.0), "kado harus padat");
+        assert!(solid_at(310.0, 202.0), "kado harus padat");
         assert!(!solid_at(26.0, 25.0), "tajuk atas pohon boleh dilewati dari belakang");
     }
 
@@ -403,5 +425,15 @@ mod tests {
         points.extend(CANES.iter().map(|c| c.0 + 1));
         points.extend(MOUNDS.iter().map(|m| m.0 + 6));
         assert!(points.iter().all(|x| !river.contains(x)), "ada dekorasi di atas sungai");
+    }
+
+    #[test]
+    fn rusa_dan_kereta_tidak_menembus_pohon() {
+        // Pohon (150, 166): batangnya x 153..163, y 179..190.
+        // Pemain di x=130 hanya berjarak 23 piksel dari batang; kotak 16x16 belum
+        // menyentuh, tetapi rusa terdepan (x sampai 158) sudah menyentuh.
+        assert!(!solid_at(130.0 + 13.9, 175.0 + 13.9));
+        assert!(sleigh_hits(130.0, 175.0), "rusa harus menabrak pohon");
+        assert!(!sleigh_hits(100.0, 175.0), "jauh dari pohon tidak boleh menabrak");
     }
 }
