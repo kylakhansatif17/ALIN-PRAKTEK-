@@ -599,4 +599,25 @@ mod tests_kyla {
         assert!(tersimpan.catches.is_empty());
         assert_eq!(jumlah_log(&db, user_id), 1);
     }
+
+    
+    fn status_validasi(req: ProgressRequest) -> Option<StatusCode> {
+        req.validate().err().map(|(status, _)| status)
+    }
+
+    #[test]
+    fn validate_menolak_masukan_tidak_sah() {
+        assert_eq!(status_validasi(progres(2, &[1, 2, 3], Some(giliran(20)))), None);
+
+        let cuaca_tiga = progres(3, &[], None);
+        assert_eq!(status_validasi(cuaca_tiga), Some(StatusCode::BAD_REQUEST));
+
+        let tangkapan_ganda = progres(0, &[1, 1], None);
+        assert_eq!(status_validasi(tangkapan_ganda), Some(StatusCode::BAD_REQUEST));
+
+        let mut turn = giliran(20);
+        turn.turn_no = 0;
+        let giliran_nol = progres(0, &[], Some(turn));
+        assert_eq!(status_validasi(giliran_nol), Some(StatusCode::BAD_REQUEST));
+    }
 }
