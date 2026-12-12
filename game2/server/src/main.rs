@@ -449,5 +449,27 @@ async fn save_progress(
             assert!(id > 0);
             assert!(table_exists(&conn, "users"));
         }
-    }
 
+        
+        #[test]
+        fn migrasi_02b_membuat_player_vectors_dan_bridge_open_default_0() {
+            let conn = fresh_db();
+            assert!(table_exists(&conn, "player_vectors"));
+            let user = add_user(&conn, "uji-default");
+            conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [user]).unwrap();
+            let open: i64 = conn
+                .query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(open, 0, "jembatan harus tertutup secara default");
+        }
+
+        #[test]
+        fn bridge_open_menolak_nilai_selain_0_dan_1() {
+            let conn = fresh_db();
+            let user = add_user(&conn, "uji-check");
+            let bad = conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 2)", [user]);
+            assert!(bad.is_err(), "nilai 2 harus ditolak CHECK constraint");
+            let good = conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [user]);
+            assert!(good.is_ok(), "nilai 1 harus diterima");
+        }
+}
