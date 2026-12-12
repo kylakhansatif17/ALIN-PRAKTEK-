@@ -458,3 +458,190 @@ async fn battle_logs(
     .map_err(internal_error)??;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(logs)))
 }
+
+#[cfg(test)]
+mod tests_kyla {
+    use super::*;
+
+    const AKUN_UJI: &str = "uji-sprint03";
+
+    fn db_memori() -> Connection {
+        let mut conn = Connection::open_in_memory().expect("buka database memori");
+        migrate_schema(&mut conn).expect("jalankan migrasi");
+        conn
+    }
+
+    // Tes tidak login, jadi password_hash cukup diisi teks tiruan.
+    fn buat_akun(conn: &Connection, username: &str) -> i64 {
+        conn.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?1, 'hash-tiruan')",
+            [username],
+        )
+        .expect("buat akun");
+        let user_id = conn.last_insert_rowid();
+        conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [user_id])
+            .expect("buat player_saves");
+        user_id
+    }
+
+    #[test]
+    fn akun_uji_bisa_dibuat_di_database_memori() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+
+        let user = find_user(&conn, AKUN_UJI).expect("cari akun");
+        assert_eq!(user.map(|(id, _)| id), Some(user_id));
+    }
+
+    #[test]
+        fn migrasi_03_membuat_tabel_dan_cuaca_default_nol() {
+            let conn = db_memori();
+            let user_id = buat_akun(&conn, AKUN_UJI);
+
+            for tabel in ["player_catches", "battle_logs"] {
+                let ada: bool = conn
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+                        [tabel],
+                        |row| row.get(0),
+                    )
+                    .expect("periksa tabel");
+                assert!(ada, "tabel {tabel} belum dibuat");
+            }
+
+            let cuaca: i64 = conn
+                .query_row(
+                    "SELECT current_weather FROM player_saves WHERE user_id = ?1",
+                    [user_id],
+                    |row| row.get(0),
+                )
+                .expect("baca cuaca");
+            assert_eq!(cuaca, 0);
+        }
+
+        
+    fn giliran(enemy_hp: i64) -> Turn {
+        Turn {
+            battle_id: "duel-1".to_string(),
+            turn_no: 1,
+            encounter: 0,
+            action: "attack".to_string(),
+            enemy_action: "defend".to_string(),
+            player_hp: 30,
+            enemy_hp,
+            outcome: "ongoing".to_string(),
+        }
+    }
+
+    fn progres(weather: i64, catches: &[i64], turn: Option<Turn>) -> ProgressRequest {
+        ProgressRequest {
+            weather,
+            catches: catches.to_vec(),
+            turn,
+        }
+    }
+
+    fn simpan(db: &Mutex<Connection>, user_id: i64, req: ProgressRequest) -> Progress {
+        match persist_progress(db, user_id, req) {
+            Ok(response) => response.state,
+            Err((status, body)) => panic!("gagal menyimpan: {status} {}", body.0.error),
+        }
+    }
+
+    fn jumlah_log(db: &Mutex<Connection>, user_id: i64) -> i64 {
+        db.lock()
+            .expect("kunci database")
+            .query_row(
+                "SELECT COUNT(*) FROM battle_logs WHERE user_id = ?1",
+                [user_id],
+                |row| row.get(0),
+            )
+            .expect("hitung log")
+    }
+
+    #[test]
+    fn kirim_ulang_giliran_tidak_menggandakan_baris() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+        let db = Mutex::new(conn);
+
+        let pertama = simpan(&db, user_id, progres(1, &[2], Some(giliran(20))));
+        assert_eq!(pertama.weather, 1);
+        assert_eq!(pertama.catches, vec![2]);
+        assert_eq!(jumlah_log(&db, user_id), 1);
+
+        // Kiriman ulang membawa cuaca lama, jadi cuaca tersimpan tidak boleh berubah.
+        let ulang = simpan(&db, user_id, progres(0, &[2], Some(giliran(20))));
+        assert_eq!(ulang.weather, 1);
+        assert_eq!(ulang.catches, vec![2]);
+        assert_eq!(jumlah_log(&db, user_id), 1);
+    }
+
+    
+    #[test]
+    fn giliran_sama_dengan_isi_berbeda_ditolak() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+        let db = Mutex::new(conn);
+        simpan(&db, user_id, progres(1, &[], Some(giliran(20))));
+
+        let hasil = persist_progress(&db, user_id, progres(2, &[3], Some(giliran(5))));
+        assert_eq!(
+            hasil.err().map(|(status, _)| status),
+            Some(StatusCode::CONFLICT)
+        );
+
+        // Permintaan yang ditolak tidak boleh mengubah apa pun.
+        let tersimpan = read_progress(&db.lock().expect("kunci database"), user_id)
+            .expect("baca progres")
+            .state;
+        assert_eq!(tersimpan.weather, 1);
+        assert!(tersimpan.catches.is_empty());
+        assert_eq!(jumlah_log(&db, user_id), 1);
+    }
+
+    
+    fn status_validasi(req: ProgressRequest) -> Option<StatusCode> {
+        req.validate().err().map(|(status, _)| status)
+    }
+
+    #[test]
+    fn validate_menolak_masukan_tidak_sah() {
+        assert_eq!(status_validasi(progres(2, &[1, 2, 3], Some(giliran(20)))), None);
+
+        let cuaca_tiga = progres(3, &[], None);
+        assert_eq!(status_validasi(cuaca_tiga), Some(StatusCode::BAD_REQUEST));
+
+        let tangkapan_ganda = progres(0, &[1, 1], None);
+        assert_eq!(status_validasi(tangkapan_ganda), Some(StatusCode::BAD_REQUEST));
+
+        let mut turn = giliran(20);
+        turn.turn_no = 0;
+        let giliran_nol = progres(0, &[], Some(turn));
+        assert_eq!(status_validasi(giliran_nol), Some(StatusCode::BAD_REQUEST));
+    }
+
+    
+    #[test]
+    fn data_pemain_terpisah_dan_bertahan_setelah_migrasi_ulang() {
+        let conn = db_memori();
+        let pemain_a = buat_akun(&conn, AKUN_UJI);
+        let pemain_b = buat_akun(&conn, "uji-sprint03-b");
+        let db = Mutex::new(conn);
+
+        simpan(&db, pemain_a, progres(1, &[1], Some(giliran(20))));
+        simpan(&db, pemain_b, progres(2, &[3], None));
+
+        let mut conn = db.lock().expect("kunci database");
+        migrate_schema(&mut conn).expect("migrasi ulang");
+
+        let a = read_progress(&conn, pemain_a).expect("baca pemain A").state;
+        let b = read_progress(&conn, pemain_b).expect("baca pemain B").state;
+        assert_eq!((a.weather, a.catches), (1, vec![1]));
+        assert_eq!((b.weather, b.catches), (2, vec![3]));
+        drop(conn);
+
+        assert_eq!(jumlah_log(&db, pemain_a), 1);
+        assert_eq!(jumlah_log(&db, pemain_b), 0);
+    }
+}
