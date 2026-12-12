@@ -1,4 +1,5 @@
 mod basis;
+mod christmas;
 mod linalg;
 mod tower;
 mod vector_items;
@@ -25,6 +26,7 @@ const PLANK_INTERVAL: i32 = 4;
 const PLANK_DROP_TICKS: i32 = 6;
 const BRIDGE_BUILT_TICK: i32 = (PLANK_COUNT - 1) * PLANK_INTERVAL + PLANK_DROP_TICKS;
 const BRIDGE_PLAQUE: &[u8; 72 * 18 * 4] = include_bytes!("../../assets/sprites/bridge-plaque.rgba");
+#[allow(dead_code)]
 const ADVENTURER: &[u8; 16 * 16 * 4] = include_bytes!("../../assets/sprites/adventurer.rgba");
 const MOSS_MONSTER: &[u8; 16 * 16 * 4] = include_bytes!("../../assets/sprites/moss-monster.rgba");
 const SIGNPOST: &[u8; 64 * 33 * 4] = include_bytes!("../../assets/sprites/signpost.rgba");
@@ -76,7 +78,10 @@ pub struct GameEngine {
     inventory_mask: u8,
     bridge_open: bool,
     bridge_build_tick: i32,
+    tick: u32,
+    facing_left: bool,
 }
+
 
 #[wasm_bindgen]
 impl GameEngine {
@@ -97,6 +102,8 @@ impl GameEngine {
             inventory_mask: 0,
             bridge_open,
             bridge_build_tick: if bridge_open { BRIDGE_BUILT_TICK } else { 0 },
+            tick: 0,
+            facing_left: false,
         };
         if !engine.player_pos.x.is_finite()
             || !engine.player_pos.y.is_finite()
@@ -206,6 +213,7 @@ impl GameEngine {
     }
 
     pub fn update(&mut self) {
+        self.tick = self.tick.wrapping_add(1);
         if self.bridge_open && self.bridge_build_tick < BRIDGE_BUILT_TICK {
             self.bridge_build_tick += 1;
         }
@@ -221,6 +229,10 @@ impl GameEngine {
         }
         if self.input_mask & BTN_RIGHT != 0 {
             input.x += 1.0;
+        }
+        
+        if input.x != 0.0 {
+            self.facing_left = input.x < 0.0;
         }
 
         if input.x != 0.0 && input.y != 0.0 {
@@ -358,7 +370,7 @@ impl GameEngine {
                     1 => [45, 90, 55, 255],
                     2 => [165, 225, 250, 255],
                     3 | 4 => [42, 128, 185, 255],
-                    _ => [130, 200, 100, 255],
+                    _ => christmas::SNOW_GROUND,
                 };
                 self.draw_rect(
                     tx as i32 * 16 - camera_x,
@@ -370,6 +382,7 @@ impl GameEngine {
             }
         }
         self.draw_bridge(camera_x, camera_y);
+        self.draw_trees(camera_x, camera_y);
         let (x, y) = SIGNPOST_POS;
         self.draw_sprite(x - camera_x - 4, y - camera_y - 17, 72, BRIDGE_PLAQUE);
         self.draw_sprite(x - camera_x, y - camera_y, 64, SIGNPOST);
@@ -390,11 +403,8 @@ impl GameEngine {
         }
         let x = self.player_pos.x as i32 - camera_x;
         let y = self.player_pos.y as i32 - camera_y;
-        if self.sprites_enabled {
-            self.draw_sprite(x, y, 16, ADVENTURER);
-        } else {
-            self.draw_rect(x + 2, y + 2, 12, 12, [225, 55, 55, 255]);
-        }
+        self.draw_santa_sleigh(x, y);
+        self.draw_snowfall();
     }
 
     fn camera(&self) -> (i32, i32) {
