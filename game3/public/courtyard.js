@@ -105,9 +105,9 @@ function canEnter(x, y) {
     !encounters.some(npc => npc.x === x && npc.y === y);
 }
 
-const grassColors = ['#7fb05b', '#82b35e', '#83b45f', '#7eaf59'];
-const pathColors = ['#d9b880', '#dcbc85', '#d5b37a', '#d9b880'];
-const stoneColors = ['#a2aea9', '#a7b4ae', '#9eaca6', '#acb8b1'];
+const grassColors = ['#b5dd9c', '#b8e0a0', '#bae2a2', '#b2da99'];
+const pathColors = ['#f6dde6', '#f8e1ea', '#f3d9e3', '#f6dde6'];
+const stoneColors = ['#ead9f4', '#efe0f7', '#e6d4f1', '#f1e4f8'];
 
 function rect(ctx, color, x, y, w, h) {
   ctx.fillStyle = color;
@@ -124,28 +124,28 @@ function drawGround(ctx, tx, ty, time) {
   const fleckY = y + 3 + ((seed >>> 12) % 9);
 
   if (kind === 'water') {
-    rect(ctx, '#459ea7', x, y, 16, 16);
+    rect(ctx, '#8fd0f0', x, y, 16, 16);
     if (at(tx, ty - 1) !== 'water') {
-      rect(ctx, '#466c52', x, y, 16, 2);
-      rect(ctx, '#6bc5b2', x, y + 2, 16, 2);
+      rect(ctx, '#d993b4', x, y, 16, 2);
+      rect(ctx, '#c4ecff', x, y + 2, 16, 2);
     }
     if (at(tx, ty + 1) !== 'water') {
-      rect(ctx, '#6bc5b2', x, y + 11, 16, 3);
-      rect(ctx, '#567b54', x, y + 14, 16, 2);
+      rect(ctx, '#c4ecff', x, y + 11, 16, 3);
+      rect(ctx, '#e8a9c6', x, y + 14, 16, 2);
     }
     if (at(tx - 1, ty) !== 'water') {
-      rect(ctx, '#567b54', x, y, 2, 16);
-      rect(ctx, '#6bc5b2', x + 2, y + 2, 2, 12);
+      rect(ctx, '#e8a9c6', x, y, 2, 16);
+      rect(ctx, '#c4ecff', x + 2, y + 2, 2, 12);
     }
     if (at(tx + 1, ty) !== 'water') {
-      rect(ctx, '#567b54', x + 14, y, 2, 16);
-      rect(ctx, '#6bc5b2', x + 12, y + 2, 2, 12);
+      rect(ctx, '#e8a9c6', x + 14, y, 2, 16);
+      rect(ctx, '#c4ecff', x + 12, y + 2, 2, 12);
     }
     const phase = Math.floor(time / 230) + variant;
     const waveX = x + 4 + (phase % 4);
     const waveY = y + 5 + ((seed >>> 8) % 5);
-    rect(ctx, '#3e8997', x + 5, y + 11, 6, 1);
-    if (variant !== 0) rect(ctx, '#7bc5c3', waveX, waveY, phase % 2 ? 4 : 3, 1);
+    rect(ctx, '#74bde4', x + 5, y + 11, 6, 1);
+    if (variant !== 0) rect(ctx, '#ffffff', waveX, waveY, phase % 2 ? 4 : 3, 1);
     if (seed % 13 === 0) {
       rect(ctx, '#397c65', x + 6, y + 5, 5, 4);
       rect(ctx, '#85ae67', x + 7, y + 5, 3, 2);
@@ -157,45 +157,45 @@ function drawGround(ctx, tx, ty, time) {
   if (kind === 'path') {
     rect(ctx, pathColors[variant], x, y, 16, 16);
     const hasPaving = (col, row) => ['path', 'stone', 'tower'].includes(at(col, row));
-    if (!hasPaving(tx, ty - 1)) rect(ctx, '#ebca90', x, y, 16, 2);
-    if (!hasPaving(tx, ty + 1)) rect(ctx, '#b79462', x, y + 14, 16, 2);
-    if (!hasPaving(tx - 1, ty)) rect(ctx, '#edcc93', x, y, 2, 16);
-    if (!hasPaving(tx + 1, ty)) rect(ctx, '#c5a270', x + 14, y, 2, 16);
-    rect(ctx, variant % 2 ? '#be9c6b' : '#f1d6a1', fleckX, fleckY, 2, 1);
+    if (!hasPaving(tx, ty - 1)) rect(ctx, '#fff0f5', x, y, 16, 2);
+    if (!hasPaving(tx, ty + 1)) rect(ctx, '#e3b4c8', x, y + 14, 16, 2);
+    if (!hasPaving(tx - 1, ty)) rect(ctx, '#fff0f5', x, y, 2, 16);
+    if (!hasPaving(tx + 1, ty)) rect(ctx, '#e9bfd0', x + 14, y, 2, 16);
+    rect(ctx, variant % 2 ? '#e8b8cc' : '#ffffff', fleckX, fleckY, 2, 1);
     return;
   }
 
   if (kind === 'stone' || kind === 'tower') {
-    rect(ctx, '#758b83', x, y, 16, 16);
+    rect(ctx, '#b79bd6', x, y, 16, 16);
     const isPlaza = (col, row) => ['stone', 'tower'].includes(at(col, row));
-    if (!isPlaza(tx, ty - 1)) rect(ctx, '#d5d4aa', x, y, 16, 2);
-    if (!isPlaza(tx, ty + 1)) rect(ctx, '#516d60', x, y + 14, 16, 2);
-    if (!isPlaza(tx - 1, ty)) rect(ctx, '#c6caa5', x, y, 2, 16);
-    if (!isPlaza(tx + 1, ty)) rect(ctx, '#596f63', x + 14, y, 2, 16);
+    if (!isPlaza(tx, ty - 1)) rect(ctx, '#ffe39a', x, y, 16, 2);
+    if (!isPlaza(tx, ty + 1)) rect(ctx, '#9a7cc0', x, y + 14, 16, 2);
+    if (!isPlaza(tx - 1, ty)) rect(ctx, '#ffe39a', x, y, 2, 16);
+    if (!isPlaza(tx + 1, ty)) rect(ctx, '#9a7cc0', x + 14, y, 2, 16);
     rect(ctx, stoneColors[variant], x + 2, y + 2, 12, 12);
-    rect(ctx, '#c3cdc0', x + 2, y + 2, 12, 1);
-    rect(ctx, '#899d92', x + 3, y + 13, 11, 1);
+    rect(ctx, '#fbf3ff', x + 2, y + 2, 12, 1);
+    rect(ctx, '#c3abdd', x + 3, y + 13, 11, 1);
     if (ty === 16 && (tx === 23 || tx === 24)) {
-      rect(ctx, '#d3c7a0', x + (tx === 23 ? 10 : 2), y + 4, 4, 8);
+      rect(ctx, '#ffd96a', x + (tx === 23 ? 10 : 2), y + 4, 4, 8);
     }
     return;
   }
 
   const dense = kind === 'tall';
-  rect(ctx, dense ? '#75a858' : grassColors[variant], x, y, 16, 16);
+  rect(ctx, dense ? '#a6d68e' : grassColors[variant], x, y, 16, 16);
   if (dense || variant > 0) {
     const sway = (Math.floor(time / 200) + variant) % 4 === 0 ? 1 : 0;
-    rect(ctx, '#619c51', fleckX, fleckY, 3, 3);
-    rect(ctx, '#a0c775', fleckX + (dense ? sway : 0), fleckY - 1, 1, 2);
+    rect(ctx, '#92c87c', fleckX, fleckY, 3, 3);
+    rect(ctx, '#d8f2bd', fleckX + (dense ? sway : 0), fleckY - 1, 1, 2);
     if (dense) {
-      rect(ctx, '#579250', x + 3, y + 12, 5, 2);
-      rect(ctx, '#a6cc77', x + 3 + sway, y + 9, 1, 3);
-      rect(ctx, '#91be69', x + 6 + sway, y + 10, 1, 2);
+      rect(ctx, '#86bd72', x + 3, y + 12, 5, 2);
+      rect(ctx, '#ffc2da', x + 3 + sway, y + 9, 1, 3);
+      rect(ctx, '#ffffff', x + 6 + sway, y + 10, 1, 2);
     }
   }
   if (kind === 'flowers' && variant !== 0) {
-    const petals = ['#f4d881', '#f7d681', '#eb9d9e', '#f5e7c6'];
-    rect(ctx, '#547d47', fleckX + 1, fleckY + 1, 1, 3);
+    const petals = ['#ff8fbe', '#ffd96a', '#ffffff', '#c9a6ee'];
+    rect(ctx, '#7fb36c', fleckX + 1, fleckY + 1, 1, 3);
     rect(ctx, petals[variant], fleckX, fleckY - 1, 3, 3);
     rect(ctx, '#cb8757', fleckX + 1, fleckY, 1, 1);
     if (variant === 3) rect(ctx, '#f4d881', x + 12, y + 4, 2, 2);
@@ -203,103 +203,170 @@ function drawGround(ctx, tx, ty, time) {
 }
 
 function drawTree(ctx, x, y, lighter) {
-  rect(ctx, '#64904f', x - 3, y + 9, 22, 5);
-  rect(ctx, '#575043', x + 5, y + 2, 6, 11);
-  rect(ctx, '#9a7951', x + 6, y + 5, 2, 7);
-  rect(ctx, '#315c47', x - 1, y - 8, 18, 14);
-  rect(ctx, '#315c47', x + 3, y - 13, 10, 21);
-  rect(ctx, '#315c47', x - 4, y - 3, 24, 7);
-  rect(ctx, '#3a7752', x - 3, y - 4, 22, 7);
-  rect(ctx, '#3a7752', x + 1, y - 10, 15, 15);
-  rect(ctx, '#3a7752', x + 5, y - 12, 7, 15);
-  const leaves = lighter ? '#65a15a' : '#548f55';
-  rect(ctx, leaves, x - 1, y - 6, 15, 6);
-  rect(ctx, leaves, x + 3, y - 10, 9, 12);
-  rect(ctx, '#7ab367', x + 3, y - 8, 6, 2);
-  rect(ctx, '#7ab367', x + 1, y - 5, 3, 2);
-  rect(ctx, '#8dba6b', x + 10, y - 4, 2, 1);
-  rect(ctx, '#4b8753', x + 15, y - 1, 3, 2);
+  const bloom = lighter ? '#ffc4dc' : '#ffa9cc';
+  rect(ctx, '#8fbf7c', x - 2, y + 11, 20, 3);
+  rect(ctx, '#9b6b6b', x + 6, y + 3, 4, 10);
+  rect(ctx, bloom, x - 1, y - 8, 18, 13);
+  rect(ctx, bloom, x + 3, y - 13, 10, 21);
+  rect(ctx, bloom, x - 4, y - 3, 24, 7);
+  rect(ctx, '#ffdcea', x + 2, y - 9, 6, 3);
+  for (const [dx, dy] of [[0, -3], [11, -6], [5, 1], [14, 0], [8, -11]]) {
+    rect(ctx, '#ffffff', x + dx, y + dy, 2, 2);
+  }
+  rect(ctx, '#e8609a', x + 4, y - 3, 2, 2);
+  rect(ctx, '#e8609a', x + 13, y + 3, 2, 2);
 }
 
+function triangle(ctx, color, cx, baseY, halfWidth, height) {
+  for (let row = 0; row < height; row++) {
+    const half = Math.max(1, Math.round(halfWidth * (row + 1) / height));
+    rect(ctx, color, cx - half, baseY - height + row, half * 2, 1);
+  }
+}
+
+// Istana menempati ruang yang sama dengan menara lama, jadi tabrakan tidak berubah.
 function drawTower(ctx) {
   const x = 21 * TILE;
   const y = 8 * TILE;
   const put = (color, dx, dy, w, h) => rect(ctx, color, x + dx, y + dy, w, h);
-  put('#687f72', -6, 70, 108, 10);
-  put('#3d5256', 2, 15, 92, 62);
-  put('#839c9a', 5, 17, 86, 55);
-  put('#a9bab0', 11, 17, 56, 53);
-  put('#738d8b', 69, 17, 21, 54);
-  for (let row = 26; row < 69; row += 8) {
-    put('#92aaa3', 8, row, 79, 1);
-    for (let col = row % 16 ? 13 : 21; col < 90; col += 15) {
-      put('#92aaa3', col, row - 6, 1, 6);
-    }
+  const spire = (cx, baseY, half, height) => {
+    triangle(ctx, '#8f68cc', x + cx, y + baseY, half, height);
+    put('#ffd96a', cx, baseY - height - 7, 1, 7);
+    put('#f0589a', cx + 1, baseY - height - 7, 6, 3);
+  };
+  const window_ = (dx, dy) => {
+    put('#ffd96a', dx + 1, dy, 4, 1);
+    put('#ffd96a', dx, dy + 1, 6, 8);
+  };
+  put('#c9a6c0', -4, 72, 104, 7);
+  for (const dx of [2, 76]) {
+    put('#ffabd0', dx, 22, 18, 52);
+    put('#f493c0', dx, 22, 5, 52);
+    put('#fff0f5', dx - 2, 20, 22, 4);
+    spire(dx + 9, 20, 13, 22);
+    window_(dx + 6, 32);
+    window_(dx + 6, 52);
   }
-  for (const side of [0, 77]) {
-    put('#455c60', side, 12, 19, 63);
-    put('#8ea7a2', side + 2, 17, 15, 54);
-    put('#bac9ba', side + 2, 17, 4, 54);
-    put('#50676e', side + 6, 38, 7, 13);
-    put('#7faaa7', side + 7, 39, 2, 9);
-    put('#455c60', side - 2, 12, 23, 8);
-    put('#b3c2b6', side - 2, 11, 23, 3);
+  put('#ffabd0', 34, 10, 28, 40);
+  put('#f493c0', 34, 10, 8, 40);
+  put('#fff0f5', 32, 8, 32, 4);
+  spire(48, 8, 18, 26);
+  window_(45, 18);
+  window_(45, 34);
+  put('#fff3f7', 18, 44, 60, 30);
+  for (let dx = 18; dx < 76; dx += 10) put('#fff3f7', dx, 39, 6, 6);
+  for (const dx of [24, 66]) {
+    put('#c9a6ee', dx + 1, 51, 4, 2);
+    put('#c9a6ee', dx, 53, 6, 9);
   }
-  put('#3e5965', 16, 13, 64, 12);
-  put('#4d7480', 20, 9, 56, 10);
-  put('#5b8790', 25, 5, 46, 9);
-  put('#719c9c', 31, 1, 34, 7);
-  put('#8ab1aa', 38, 0, 20, 4);
-  put('#86a8a3', 20, 18, 56, 2);
-  put('#526b70', 16, 23, 64, 4);
-  put('#4e6364', 38, 44, 20, 31);
-  put('#4e6364', 42, 41, 12, 6);
-  put('#d0bc91', 40, 46, 16, 27);
-  put('#d0bc91', 43, 43, 10, 6);
-  put('#594e49', 43, 49, 10, 24);
-  put('#8b664e', 44, 50, 4, 22);
-  put('#d8be72', 49, 62, 2, 2);
-  put('#c0bda6', 35, 74, 26, 2);
-  put('#92a39a', 33, 77, 30, 2);
-  put('#486c72', 44, 29, 8, 9);
-  put('#82bab2', 46, 30, 4, 6);
+  put('#ffd96a', 40, 52, 16, 22);
+  put('#ffd96a', 43, 48, 10, 4);
+  put('#7c3f7c', 42, 54, 12, 20);
+  put('#7c3f7c', 45, 51, 6, 3);
+  put('#ffd96a', 51, 64, 2, 2);
 }
 
 function drawLantern(ctx, x, y) {
-  rect(ctx, '#6b8068', x + 4, y + 11, 9, 3);
-  rect(ctx, '#738c84', x + 5, y + 10, 7, 3);
-  rect(ctx, '#526b64', x + 7, y + 3, 3, 8);
-  rect(ctx, '#4e6861', x + 5, y, 7, 6);
-  rect(ctx, '#e8c881', x + 6, y + 1, 5, 4);
-  rect(ctx, '#fff0ad', x + 7, y + 1, 2, 3);
-  rect(ctx, '#48665c', x + 6, y - 2, 5, 2);
+  rect(ctx, '#c9a6c0', x + 4, y + 11, 9, 3);
+  rect(ctx, '#d9a83c', x + 7, y + 3, 3, 9);
+  rect(ctx, '#ffd96a', x + 5, y - 1, 7, 7);
+  rect(ctx, '#fff6c4', x + 7, y + 1, 3, 3);
+  rect(ctx, '#f0589a', x + 5, y - 3, 7, 2);
 }
 
-function drawSignpost(ctx, x, y, image) {
-  if (image?.complete && image.naturalWidth) {
-    ctx.drawImage(image, x - 8, y - 4);
-  } else {
-    rect(ctx, '#644433', x + 6, y + 6, 5, 9);
-    rect(ctx, '#395b61', x - 7, y - 2, 30, 10);
-  }
+function drawSignpost(ctx, x, y) {
+  rect(ctx, '#9b6b6b', x + 6, y + 6, 4, 9);
+  rect(ctx, '#ffd54f', x - 2, y - 4, 20, 12);
+  rect(ctx, '#fff0f5', x, y - 2, 16, 8);
+  rect(ctx, '#e8508f', x + 6, y - 1, 2, 2);
+  rect(ctx, '#e8508f', x + 9, y - 1, 2, 2);
+  rect(ctx, '#e8508f', x + 6, y + 1, 5, 1);
+  rect(ctx, '#e8508f', x + 7, y + 2, 3, 1);
+  rect(ctx, '#e8508f', x + 8, y + 3, 1, 1);
 }
 
-function drawActor(ctx, actor, image, time) {
+function drawPrincess(ctx, x, y, gown, light, hair) {
+  const put = (color, dx, dy, w, h) => rect(ctx, color, x + dx, y + dy, w, h);
+  put(hair, 3, -1, 10, 10);
+  put(hair, 2, 3, 2, 8);
+  put(hair, 12, 3, 2, 8);
+  put('#fbd2b4', 5, 1, 6, 6);
+  put('#46283c', 6, 3, 1, 2);
+  put('#46283c', 9, 3, 1, 2);
+  put('#e8609a', 7, 6, 2, 1);
+  put('#ffd54f', 5, -2, 6, 2);
+  for (const dx of [5, 7, 10]) put('#ffd54f', dx, -4, 1, 2);
+  put(light, 3, 7, 3, 3);
+  put(light, 10, 7, 3, 3);
+  put(gown, 5, 7, 6, 4);
+  put('#ffd54f', 5, 10, 6, 1);
+  put(gown, 4, 11, 8, 2);
+  put(gown, 2, 13, 12, 2);
+  put(gown, 1, 15, 14, 1);
+  put(light, 6, 11, 4, 5);
+}
+
+function drawSlime(ctx, x, y, color) {
+  const put = (c, dx, dy, w, h) => rect(ctx, c, x + dx, y + dy, w, h);
+  put(color, 5, 5, 6, 1);
+  put(color, 3, 6, 10, 2);
+  put(color, 2, 8, 12, 5);
+  put('#ffffff', 4, 7, 2, 1);
+  put('#46283c', 5, 9, 2, 2);
+  put('#46283c', 10, 9, 2, 2);
+  put('#f0589a', 3, 11, 2, 1);
+  put('#f0589a', 12, 11, 1, 1);
+  put('#ffd54f', 5, 3, 6, 2);
+  for (const dx of [5, 7, 10]) put('#ffd54f', dx, 1, 1, 2);
+}
+
+// Gambar kecil yang sama dipakai untuk layar duel dan layar login.
+export function spriteURL(kind) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 20;
+  const ctx = canvas.getContext('2d');
+  if (kind === 'slime') drawSlime(ctx, 0, 2, '#d9bcff');
+  else drawPrincess(ctx, 0, 4, '#ee5598', '#ffb0d0', '#f7c95c');
+  return canvas.toDataURL();
+}
+
+const slimeFills = ['', '#d9bcff', '#a9e0fb', '#ffe494'];
+
+function drawActor(ctx, actor, time) {
   const x = actor.x * TILE;
   const y = actor.y * TILE;
   const slime = actor.sprite === 'moss-monster';
   const bob = slime && (Math.floor(time / 220) + actor.id) % 5 === 0 ? 1 : 0;
-  rect(ctx, '#32584455', x + 3, y + 12, 10, 3);
-  if (image?.complete && image.naturalWidth) {
-    ctx.filter = actor.filter ?? 'none';
-    ctx.drawImage(image, x, y - bob, TILE, TILE);
-    ctx.filter = 'none';
-    return;
+  rect(ctx, '#46283c33', x + 2, y + 13, 12, 3);
+  if (slime) drawSlime(ctx, x, y - bob, slimeFills[actor.id]);
+  else if (actor.sprite === 'trainer') drawPrincess(ctx, x, y, '#8672d8', '#cbbaf8', '#6e4034');
+  else drawPrincess(ctx, x, y, '#ee5598', '#ffb0d0', '#f7c95c');
+}
+
+// Hiasan cuaca digambar di koordinat layar, bukan koordinat peta.
+function drawWeather(ctx, weather, time) {
+  if (weather === 0) {
+    const bands = ['#ff98b0', '#ffc88c', '#fff0a0', '#b4e6aa', '#a0c8fa', '#c8aaf0'];
+    bands.forEach((color, band) => {
+      for (let step = 0; step <= 60; step++) {
+        const angle = Math.PI / 2 * step / 60;
+        const radius = 46 - band * 2;
+        rect(ctx, `${color}99`, Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle)), 2, 2);
+      }
+    });
   }
-  // Show a silhouette while the sprite is loading.
-  rect(ctx, '#354e4e', x + 4, y + (slime ? 8 : 4) - bob, 8, slime ? 5 : 9);
-  rect(ctx, ['#c37953', '#94b65f', '#72b8c6', '#c59869'][actor.id] ?? '#d9a965',
-    x + 5, y + (slime ? 7 : 3) - bob, 6, 5);
+  if (weather === 1) rect(ctx, '#8a5fc044', 0, 0, WIDTH, HEIGHT);
+  if (weather === 2) rect(ctx, '#3b2a7055', 0, 0, WIDTH, HEIGHT);
+  const count = weather === 2 ? 40 : 14;
+  for (let i = 0; i < count; i++) {
+    const fall = weather === 2 ? time / 25 : time / 120;
+    const x = (i * 67 + 13) % WIDTH;
+    const y = Math.floor((i * 41 + fall) % HEIGHT);
+    const color = i % 3 ? '#ffffff' : '#ffd54f';
+    rect(ctx, color, x, y, 1, 3);
+    rect(ctx, color, x - 1, y + 1, 3, 1);
+  }
 }
 
 function cameraOffset(tile, anchor, viewport, mapTiles) {
@@ -313,14 +380,7 @@ export class Courtyard {
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
     this.player = { x: SPAWN[0], y: SPAWN[1], sprite: 'adventurer' };
-    this.sprites = {};
-    if (typeof Image !== 'undefined') {
-      for (const name of ['adventurer', 'trainer', 'moss-monster', 'polban-sign']) {
-        const image = new Image();
-        image.src = new URL(`./sprites/${name}.png`, import.meta.url).href;
-        this.sprites[name] = image;
-      }
-    }
+    this.weather = 0;
   }
 
   // Move by whole tiles, stopping at the first obstacle. Diagonals need both side tiles clear.
@@ -391,10 +451,11 @@ export class Courtyard {
         case 'tree': drawTree(ctx, x, y, (prop.x + prop.y) % 3 === 0); break;
         case 'tower': drawTower(ctx); break;
         case 'lantern': drawLantern(ctx, x, y); break;
-        case 'signpost': drawSignpost(ctx, x, y, this.sprites['polban-sign']); break;
-        case 'actor': drawActor(ctx, prop, this.sprites[prop.sprite], time); break;
+        case 'signpost': drawSignpost(ctx, x, y); break;
+        case 'actor': drawActor(ctx, prop, time); break;
       }
     }
     ctx.restore();
+    drawWeather(ctx, this.weather, time);
   }
 }
