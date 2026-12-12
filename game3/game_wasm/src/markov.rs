@@ -133,4 +133,12 @@ mod tests_anin {
         let campuran = advance([0.2, 0.3, 0.5], CUACA);
         assert!((campuran.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     }
+
+    #[test]
+    fn stationary_matriks_seragam_dan_jumlahnya_satu() {
+        let seragam = stationary([[0.5, 0.5], [0.5, 0.5]]);
+        assert!((seragam[0] - 0.5).abs() < 1e-12 && (seragam[1] - 0.5).abs() < 1e-12);
+        let pi = stationary([[0.8, 0.3], [0.2, 0.7]]);
+        assert!((pi[0] + pi[1] - 1.0).abs() < 1e-12);
+    }
 }
