@@ -576,4 +576,27 @@ mod tests_kyla {
         assert_eq!(ulang.catches, vec![2]);
         assert_eq!(jumlah_log(&db, user_id), 1);
     }
+
+    
+    #[test]
+    fn giliran_sama_dengan_isi_berbeda_ditolak() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+        let db = Mutex::new(conn);
+        simpan(&db, user_id, progres(1, &[], Some(giliran(20))));
+
+        let hasil = persist_progress(&db, user_id, progres(2, &[3], Some(giliran(5))));
+        assert_eq!(
+            hasil.err().map(|(status, _)| status),
+            Some(StatusCode::CONFLICT)
+        );
+
+        // Permintaan yang ditolak tidak boleh mengubah apa pun.
+        let tersimpan = read_progress(&db.lock().expect("kunci database"), user_id)
+            .expect("baca progres")
+            .state;
+        assert_eq!(tersimpan.weather, 1);
+        assert!(tersimpan.catches.is_empty());
+        assert_eq!(jumlah_log(&db, user_id), 1);
+    }
 }
