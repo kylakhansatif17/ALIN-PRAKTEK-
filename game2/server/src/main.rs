@@ -500,4 +500,27 @@ async fn save_progress(
             migrate_schema(&mut conn).expect("migrasi ulang tidak boleh gagal");
             assert_eq!(names(&conn), ["01_init.sql", "02b_player_vectors.sql"], "tidak boleh ada catatan ganda");
         }
+
+        
+        #[test]
+        fn data_dua_pemain_terpisah() {
+            let conn = fresh_db();
+            let (p1, p2) = (add_user(&conn, "pemain-1"), add_user(&conn, "pemain-2"));
+            add_vector(&conn, p1, 0, "A", 1.0, 2.0).unwrap();
+            add_vector(&conn, p1, 1, "B", 2.0, 4.0).unwrap();
+            add_vector(&conn, p2, 2, "C", 1.0, 1.0).unwrap();
+            let labels = |user: i64| -> Vec<String> {
+                let mut stmt = conn.prepare("SELECT label FROM player_vectors WHERE user_id = ?1 ORDER BY item_id").unwrap();
+                let rows = stmt.query_map([user], |r| r.get::<_, String>(0)).unwrap();
+                rows.map(|r| r.unwrap()).collect()
+            };
+            assert_eq!(labels(p1), ["A", "B"]);
+            assert_eq!(labels(p2), ["C"]);
+            conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [p1]).unwrap();
+            conn.execute("INSERT INTO player_saves (user_id) VALUES (?1)", [p2]).unwrap();
+            let open = |user: i64| -> i64 {
+                conn.query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0)).unwrap()
+            };
+            assert_eq!((open(p1), open(p2)), (1, 0), "jembatan pemain lain tidak boleh ikut terbuka");
+        }
 }
