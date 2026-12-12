@@ -518,4 +518,62 @@ mod tests_kyla {
                 .expect("baca cuaca");
             assert_eq!(cuaca, 0);
         }
+
+        
+    fn giliran(enemy_hp: i64) -> Turn {
+        Turn {
+            battle_id: "duel-1".to_string(),
+            turn_no: 1,
+            encounter: 0,
+            action: "attack".to_string(),
+            enemy_action: "defend".to_string(),
+            player_hp: 30,
+            enemy_hp,
+            outcome: "ongoing".to_string(),
+        }
+    }
+
+    fn progres(weather: i64, catches: &[i64], turn: Option<Turn>) -> ProgressRequest {
+        ProgressRequest {
+            weather,
+            catches: catches.to_vec(),
+            turn,
+        }
+    }
+
+    fn simpan(db: &Mutex<Connection>, user_id: i64, req: ProgressRequest) -> Progress {
+        match persist_progress(db, user_id, req) {
+            Ok(response) => response.state,
+            Err((status, body)) => panic!("gagal menyimpan: {status} {}", body.0.error),
+        }
+    }
+
+    fn jumlah_log(db: &Mutex<Connection>, user_id: i64) -> i64 {
+        db.lock()
+            .expect("kunci database")
+            .query_row(
+                "SELECT COUNT(*) FROM battle_logs WHERE user_id = ?1",
+                [user_id],
+                |row| row.get(0),
+            )
+            .expect("hitung log")
+    }
+
+    #[test]
+    fn kirim_ulang_giliran_tidak_menggandakan_baris() {
+        let conn = db_memori();
+        let user_id = buat_akun(&conn, AKUN_UJI);
+        let db = Mutex::new(conn);
+
+        let pertama = simpan(&db, user_id, progres(1, &[2], Some(giliran(20))));
+        assert_eq!(pertama.weather, 1);
+        assert_eq!(pertama.catches, vec![2]);
+        assert_eq!(jumlah_log(&db, user_id), 1);
+
+        // Kiriman ulang membawa cuaca lama, jadi cuaca tersimpan tidak boleh berubah.
+        let ulang = simpan(&db, user_id, progres(0, &[2], Some(giliran(20))));
+        assert_eq!(ulang.weather, 1);
+        assert_eq!(ulang.catches, vec![2]);
+        assert_eq!(jumlah_log(&db, user_id), 1);
+    }
 }
