@@ -459,7 +459,6 @@ async fn battle_logs(
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(logs)))
 }
 
-
 #[cfg(test)]
 mod tests_kyla {
     use super::*;
@@ -493,4 +492,30 @@ mod tests_kyla {
         let user = find_user(&conn, AKUN_UJI).expect("cari akun");
         assert_eq!(user.map(|(id, _)| id), Some(user_id));
     }
+
+    #[test]
+        fn migrasi_03_membuat_tabel_dan_cuaca_default_nol() {
+            let conn = db_memori();
+            let user_id = buat_akun(&conn, AKUN_UJI);
+
+            for tabel in ["player_catches", "battle_logs"] {
+                let ada: bool = conn
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+                        [tabel],
+                        |row| row.get(0),
+                    )
+                    .expect("periksa tabel");
+                assert!(ada, "tabel {tabel} belum dibuat");
+            }
+
+            let cuaca: i64 = conn
+                .query_row(
+                    "SELECT current_weather FROM player_saves WHERE user_id = ?1",
+                    [user_id],
+                    |row| row.get(0),
+                )
+                .expect("baca cuaca");
+            assert_eq!(cuaca, 0);
+        }
 }
