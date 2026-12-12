@@ -293,7 +293,7 @@ impl GameEngine {
         match self.tile_at(px, py) {
             1 | 3 => true,
             4 => !self.bridge_open,
-            _ => false,
+            _ => christmas::solid_at(px, py),
         }
     }
 
@@ -306,6 +306,8 @@ impl GameEngine {
             || self.is_solid(max_x, min_y)
             || self.is_solid(min_x, max_y)
             || self.is_solid(max_x, max_y)
+            || (christmas::sleigh_hits(x, y)
+                && !christmas::sleigh_hits(self.player_pos.x, self.player_pos.y))
     }
 
     fn draw_rect(&mut self, x: i32, y: i32, w: i32, h: i32, rgba: [u8; 4]) {
@@ -382,7 +384,7 @@ impl GameEngine {
             }
         }
         self.draw_bridge(camera_x, camera_y);
-        self.draw_trees(camera_x, camera_y);
+        self.draw_scenery(camera_x, camera_y, false);
         let (x, y) = SIGNPOST_POS;
         self.draw_sprite(x - camera_x - 4, y - camera_y - 17, 72, BRIDGE_PLAQUE);
         self.draw_sprite(x - camera_x, y - camera_y, 64, SIGNPOST);
@@ -404,6 +406,7 @@ impl GameEngine {
         let x = self.player_pos.x as i32 - camera_x;
         let y = self.player_pos.y as i32 - camera_y;
         self.draw_santa_sleigh(x, y);
+        self.draw_scenery(camera_x, camera_y, true);
         self.draw_snowfall();
     }
 
