@@ -523,4 +523,23 @@ async fn save_progress(
             };
             assert_eq!((open(p1), open(p2)), (1, 0), "jembatan pemain lain tidak boleh ikut terbuka");
         }
+
+        
+        #[test]
+        fn inventori_dan_bridge_open_bertahan_setelah_migrasi_ulang() {
+            let mut conn = fresh_db();
+            let user = add_user(&conn, "uji-persisten");
+            add_vector(&conn, user, 0, "A", 1.0, 2.0).unwrap();
+            add_vector(&conn, user, 3, "D", 1.0, -1.0).unwrap();
+            conn.execute("INSERT INTO player_saves (user_id, bridge_open) VALUES (?1, 1)", [user]).unwrap();
+            migrate_schema(&mut conn).expect("migrasi ulang");
+            let count: i64 = conn
+                .query_row("SELECT COUNT(*) FROM player_vectors WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            let open: i64 = conn
+                .query_row("SELECT bridge_open FROM player_saves WHERE user_id = ?1", [user], |r| r.get(0))
+                .unwrap();
+            assert_eq!(count, 2, "inventori tidak boleh hilang");
+            assert_eq!(open, 1, "jembatan terbuka tidak boleh kembali tertutup");
+        }
 }
