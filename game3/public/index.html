@@ -2,7 +2,7 @@
 <html lang="id">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vector Valley - Sprint 03</title>
+<title>Vector Valley - Kerajaan Putri</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#151a28;color:#f5f1e5}
 body{max-width:850px;margin:auto;padding:1.25rem}h1,h2,p{margin:.35rem 0 .75rem}h1{font-size:clamp(1.8rem,5vw,3rem)}
@@ -33,9 +33,25 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
 .hp-track{height:.65rem;margin-top:.35rem;overflow:hidden;border-radius:1rem;background:#0e1723}.hp-fill{height:100%;background:#8cd3a1;transform-origin:left}
 #turn-summary{padding:.7rem .8rem;border-left:3px solid #e8be7c;background:#1c2536;margin:.75rem 0}#turn-summary p{margin:.2rem 0}
 @media(max-width:480px){#challenge{padding:.55rem}#challenge th,#challenge td{padding:.24rem .32rem}.encounter>div{min-width:0}}
+/* Tema Kerajaan Putri */
+:root{color-scheme:light;background:#ffe8f2;color:#4a2850}
+section,form{background:#fff6fa;border:2px solid #f3b6d2;border-radius:1rem}
+h1,h2{color:#b8327f;font-family:Georgia,serif;font-style:italic}
+button,input,select{background:#fff;border-color:#d99ac4;color:#4a2850}
+button:hover:enabled,button:focus-visible{border-color:#e8508f}
+button.primary{background:#ee5598;border-color:#ee5598;color:#fff}
+body:has(#login-view:not([hidden])){background:#f8d5ea}
+#login-view{background:#fff6fa;border:3px solid #ffd054}
+.login-scene{background-color:#d9c3f5;background-position:center 18%;min-height:23rem;color:#4a2850}.login-scene small,small,.debug{color:#7a4a80}
+#field{background:#b5dd9c;border:4px solid #ffd054}
+#battle .encounter{background:linear-gradient(#cdd8fa 0 32%,#ffd3e6 32% 63%,#b5dd9c 63%);border-color:#ffd054}
+.encounter>div{background:#fff6faee}.hp-track{background:#ecd3e2}.hp-fill{background:#ee5598}
+#message{color:#b8327f}#turn-summary{background:#fdeaf4;border-left-color:#ffd054}#challenge{border-color:#f3b6d2}#challenge th,#challenge td{border-bottom-color:#f3b6d2}
+#sign-dialog{background:#fff6fa;border-color:#ffd054;color:#4a2850}#sign-dialog h2{color:#b8327f}
+@media(max-width:620px){.login-scene{min-height:9rem;background-position:right 1rem center}}
 </style>
 <div id="login-view">
-  <div class="login-scene"><small>Vector Valley · Sprint 03 · Bab 5</small><h1>Pelataran Menara</h1></div>
+  <div class="login-scene"><small>Vector Valley · Sprint 03 · Bab 5</small><h1>Kerajaan Putri Menara Mawar</h1></div>
   <form id="login" aria-labelledby="login-title">
     <h2 id="login-title">Login</h2>
     <label>Nama pengguna<input name="username" autocomplete="username" required></label>
@@ -105,20 +121,22 @@ body:has(#login-view:not([hidden])){min-height:100dvh;display:grid;place-items:c
   <form method="dialog"><button class="primary" autofocus>Tutup</button></form>
 </dialog>
 <script type="module">
-import { Courtyard } from './courtyard.js?v=polban';
+import { Courtyard, spriteURL } from './courtyard.js?v=putri';
 
 const el = (id) => document.getElementById(id);
 const login = el('login');
 const message = el('message');
 const companion = el('companion');
 const field = new Courtyard(el('field'));
+el('player-sprite').src = el('enemy-sprite').src = spriteURL('slime');
+document.querySelector('.login-scene').style.backgroundImage = `url(${spriteURL('princess')})`;
 const interaction = el('interaction');
 const signDialog = el('sign-dialog');
 const directions = { ArrowUp: [0,-1], KeyW: [0,-1], ArrowLeft: [-1,0], KeyA: [-1,0], ArrowDown: [0,1], KeyS: [0,1], ArrowRight: [1,0], KeyD: [1,0] };
 const actions = [...document.querySelectorAll('[data-action]')];
 const names = ['Trainer', 'Slime Lumut', 'Slime Embun', 'Slime Senja'];
 const partyNames = ['Slime Tunas', ...names.slice(1), 'Slime Bara'];
-const slimeColors = ['', '', 'hue-rotate(95deg)', 'hue-rotate(295deg)', 'hue-rotate(300deg) saturate(1.55)'];
+const slimeColors = ['', '', 'hue-rotate(295deg)', 'hue-rotate(135deg)', 'hue-rotate(75deg) saturate(1.55)'];
 const weatherNames = ['Cerah', 'Berawan', 'Hujan'];
 const actionNames = { attack: 'Serang', guard: 'Bertahan', capture: 'Tangkap', none: 'Tidak bertindak' };
 const outcomeNames = { ongoing: 'Tanding berjalan', win: 'Menang', loss: 'Kalah', captured: 'Berhasil ditangkap', failed: 'Gagal menangkap' };
@@ -146,7 +164,10 @@ function move(dx, dy) {
 }
 
 function frame(time) {
-  if (engine && !battleView) field.draw(time);
+  if (engine && !battleView) {
+    field.weather = snapshot().weather;
+    field.draw(time);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
