@@ -56,3 +56,42 @@ fn koefisien_di_luar_toleransi_ditolak() {
         assert!(!game.bridge_open());
     }
 }
+
+#[test]
+fn item_belum_dipungut_ditolak() {
+    // Inventori kosong, hanya C, atau hanya D.
+    for ids in [vec![], vec![2], vec![3]] {
+        let mut game =
+            GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+        game.load_inventory(&ids);
+
+        assert!(game.near_bridge());
+        assert!(!game.basis_is_valid(2, 3));
+
+        // Koordinat benar, tetapi pasangan item belum lengkap.
+        assert!(!game.try_open_bridge(2, 3, 3.0, 1.0));
+        assert!(!game.bridge_open());
+
+        // Setelah kedua item dimiliki, jawaban yang sama diterima.
+        game.load_inventory(&[2, 3]);
+        assert!(game.basis_is_valid(2, 3));
+        assert!(game.try_open_bridge(2, 3, 3.0, 1.0));
+        assert!(game.bridge_open());
+    }
+}
+
+#[test]
+fn item_sama_dipilih_dua_kali_ditolak() {
+    // C dipilih dua kali, lalu D dipilih dua kali.
+    for id in [2_u8, 3_u8] {
+        let mut game =
+            GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+        game.load_inventory(&[2, 3]);
+
+        assert!(game.near_bridge());
+        assert!(!game.basis_is_valid(id, id));
+        assert!(!game.try_open_bridge(id, id, 3.0, 1.0));
+        assert!(!game.bridge_open());
+    }
+}
+
