@@ -57,3 +57,21 @@ fn setiap_kolom_cuaca_menghasilkan_distribusi_berjumlah_satu() {
         }
     }
 }
+
+#[test]
+fn seed_sama_menghasilkan_urutan_cuaca_yang_sama() {
+    let mut game_a = Game::new(12345, 0, vec![]);
+    let mut game_b = Game::new(12345, 0, vec![]);
+
+    for langkah in 1..=100 {
+        let cuaca_a = game_a.advance_weather();
+        let cuaca_b = game_b.advance_weather();
+
+        assert_eq!(
+            cuaca_a,
+            cuaca_b,
+            "Urutan cuaca berbeda pada pembaruan ke-{}",
+            langkah
+        );
+    }
+}
