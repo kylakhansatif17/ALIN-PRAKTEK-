@@ -115,3 +115,30 @@ fn urutan_d_c_memerlukan_koordinat_1_3() {
     assert!(game.bridge_open());
 }
 
+#[test]
+fn jauh_dari_jembatan_tetap_tertutup() {
+    let mut game = GameEngine::new(32.0, 112.0, None);
+    game.load_inventory(&[2, 3]);
+
+    assert!(!game.near_bridge());
+    assert!(game.basis_is_valid(2, 3));
+
+    // Basis dan koordinat benar, tetapi pemain terlalu jauh.
+    assert!(!game.try_open_bridge(2, 3, 3.0, 1.0));
+    assert!(!game.bridge_open());
+}
+
+#[test]
+fn jawaban_salah_membuat_jembatan_tetap_tertutup() {
+    let mut game =
+        GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+    game.load_inventory(&[2, 3]);
+
+    assert!(game.near_bridge());
+    assert!(game.basis_is_valid(2, 3));
+
+    // Pemain sudah dekat dan memiliki basis valid,
+    // tetapi koordinat (0, 0) tidak menghasilkan target (4, 2).
+    assert!(!game.try_open_bridge(2, 3, 0.0, 0.0));
+    assert!(!game.bridge_open());
+}
