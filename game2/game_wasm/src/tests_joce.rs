@@ -18,3 +18,41 @@ fn pasangan_a_b_ditolak_dan_basis_tidak_valid() {
     assert!(!game.try_open_bridge(0, 1, 1.0, 1.0));
     assert!(!game.bridge_open());
 }
+
+#[test]
+fn koefisien_pada_batas_toleransi_diterima() {
+    for c1 in [3.0_f32 - 1e-4, 3.0_f32 + 1e-4] {
+        let mut game =
+            GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+        game.load_inventory(&[2, 3]);
+
+        assert!(game.near_bridge());
+        assert!(game.basis_is_valid(2, 3));
+
+        // Periksa selisih aktual setelah pembulatan f32.
+        assert!((c1 - 3.0).abs() <= 1e-4);
+        assert!(game.try_open_bridge(2, 3, c1, 1.0));
+        assert!(game.bridge_open());
+    }
+}
+
+#[test]
+fn koefisien_di_luar_toleransi_ditolak() {
+    let percobaan = [
+        (3.0_f32 - 2e-4, 1.0_f32),
+        (3.0_f32 + 2e-4, 1.0_f32),
+        (3.0_f32, 1.0_f32 - 2e-4),
+        (3.0_f32, 1.0_f32 + 2e-4),
+    ];
+
+    for (c1, c2) in percobaan {
+        let mut game =
+            GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+        game.load_inventory(&[2, 3]);
+
+        assert!(game.near_bridge());
+        assert!(game.basis_is_valid(2, 3));
+        assert!(!game.try_open_bridge(2, 3, c1, c2));
+        assert!(!game.bridge_open());
+    }
+}
