@@ -95,3 +95,23 @@ fn item_sama_dipilih_dua_kali_ditolak() {
     }
 }
 
+#[test]
+fn urutan_d_c_memerlukan_koordinat_1_3() {
+    let mut game =
+        GameEngine::new(BRIDGE_LANDING_X, BRIDGE_Y, None);
+    game.load_inventory(&[2, 3]);
+
+    assert!(game.near_bridge());
+
+    // ID 3 = D, ID 2 = C. Urutan basis sekarang D lalu C.
+    assert!(game.basis_is_valid(3, 2));
+
+    // Koordinat untuk urutan C–D tidak berlaku pada urutan D–C.
+    assert!(!game.try_open_bridge(3, 2, 3.0, 1.0));
+    assert!(!game.bridge_open());
+
+    // Dalam urutan D–C, koordinat yang benar adalah (1, 3).
+    assert!(game.try_open_bridge(3, 2, 1.0, 3.0));
+    assert!(game.bridge_open());
+}
+
