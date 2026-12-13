@@ -75,3 +75,19 @@ fn seed_sama_menghasilkan_urutan_cuaca_yang_sama() {
         );
     }
 }
+
+#[test]
+fn cuaca_selalu_valid_selama_seratus_pembaruan() {
+    let mut game = Game::new(12345, 0, vec![]);
+
+    for langkah in 1..=100 {
+        let cuaca = game.advance_weather();
+
+        assert!(
+            (0..=2).contains(&cuaca),
+            "Cuaca tidak valid pada pembaruan ke-{}: {}",
+            langkah,
+            cuaca
+        );
+    }
+}
