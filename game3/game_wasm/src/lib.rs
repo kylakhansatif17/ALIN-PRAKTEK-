@@ -1,4 +1,7 @@
 pub mod markov;
+#[cfg(test)]
+#[path = "tests.rs"]
+mod game_tests;
 
 use markov::{advance, sample, stationary, Distribution, Transition};
 use serde::Serialize;

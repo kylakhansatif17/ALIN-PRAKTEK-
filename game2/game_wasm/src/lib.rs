@@ -3,6 +3,7 @@ mod christmas;
 mod linalg;
 mod tower;
 mod vector_items;
+#[cfg(test)] mod tests_joce;
 
 use linalg::Vec2;
 use serde::{Deserialize, Serialize};
