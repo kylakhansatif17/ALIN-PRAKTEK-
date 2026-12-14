@@ -38,7 +38,36 @@ impl Matrix {
         todo!("Tukarkan baris dengan kolom.")
     }
     pub fn det_obe(&self) -> Option<f64> {
-        todo!("Gunakan OBE dan perhitungkan pertukaran baris.")
+        if self.rows != self.cols {
+            return None;
+        }
+        let n = self.rows;
+        let mut a = self.clone();
+        let mut det = 1.0;
+        for col in 0..n {
+            // Pilih pivot dengan nilai mutlak terbesar di kolom ini.
+            let pivot = (col..n)
+                .max_by(|&i, &j| a.get(i, col).abs().total_cmp(&a.get(j, col).abs()))?;
+            if a.get(pivot, col).abs() <= EPS {
+                return Some(0.0);
+            }
+            if pivot != col {
+                for k in 0..n {
+                    a.data.swap(pivot * n + k, col * n + k);
+                }
+                det = -det; // tukar baris membalik tanda determinan
+            }
+            let p = a.get(col, col);
+            det *= p;
+            for row in col + 1..n {
+                let factor = a.get(row, col) / p;
+                for k in col..n {
+                    let value = a.get(row, k) - factor * a.get(col, k);
+                    a.set(row, k, value);
+                }
+            }
+        }
+        Some(det)
     }
     pub fn inverse_gauss_jordan(&self) -> Option<Matrix> {
         if self.rows != self.cols {
