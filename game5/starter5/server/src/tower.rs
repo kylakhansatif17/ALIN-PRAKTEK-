@@ -175,3 +175,15 @@ fn persist_attempt(
 #[cfg(test)]
 #[path = "tower_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tower_tests_anin.rs"]
+mod tests_anin;
+
+#[cfg(test)]
+#[path = "tower_tests_joce.rs"]
+mod tests_joce;
+
+#[cfg(test)]
+#[path = "tower_tests_kyla.rs"]
+mod tests_kyla;
