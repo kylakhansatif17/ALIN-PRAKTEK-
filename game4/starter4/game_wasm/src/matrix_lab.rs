@@ -78,9 +78,22 @@ impl Matrix {
         assert!(row < self.rows && col < self.cols);
         self.data[row * self.cols + col] = value;
     }
-    pub fn multiply(&self, _rhs: &Matrix) -> Option<Matrix> {
-        todo!("Periksa dimensi dan hitung hasil perkalian matriks.")
+        pub fn multiply(&self, rhs: &Matrix) -> Option<Matrix> {
+        // Jumlah kolom A harus sama dengan jumlah baris B.
+        if self.cols != rhs.rows {
+            return None;
+        }
+        let mut out = Matrix::new(self.rows, rhs.cols, vec![0.0; self.rows * rhs.cols]);
+        for i in 0..self.rows {
+            for j in 0..rhs.cols {
+                // Entri (i, j) = baris i dari A dikali kolom j dari B.
+                let sum = (0..self.cols).map(|k| self.get(i, k) * rhs.get(k, j)).sum();
+                out.set(i, j, sum);
+            }
+        }
+        Some(out)
     }
+    
     pub fn transpose(&self) -> Matrix {
         todo!("Tukarkan baris dengan kolom.")
     }
