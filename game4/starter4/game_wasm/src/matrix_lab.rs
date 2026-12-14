@@ -18,6 +18,53 @@ pub enum HomogenSolution {
     NonTrivial(Vec<f64>),
 }
 
+/// Eliminasi Gauss-Jordan: ubah `m` menjadi bentuk eselon baris tereduksi.
+/// Pivot hanya dicari pada `pivot_cols` kolom pertama.
+/// Mengembalikan indeks kolom pivot, berurutan dari baris teratas.
+fn rref(m: &mut Matrix, pivot_cols: usize) -> Vec<usize> {
+    let mut pivots = Vec::new();
+    let mut row = 0;
+    for col in 0..pivot_cols {
+        if row == m.rows {
+            break;
+        }
+        // Pilih baris dengan nilai mutlak terbesar sebagai pivot.
+        let mut best = row;
+        for r in row + 1..m.rows {
+            if m.get(r, col).abs() > m.get(best, col).abs() {
+                best = r;
+            }
+        }
+        if m.get(best, col).abs() <= EPS {
+            continue;
+        }
+        // OBE 1: tukar baris pivot ke atas.
+        for c in 0..m.cols {
+            let (a, b) = (m.get(row, c), m.get(best, c));
+            m.set(row, c, b);
+            m.set(best, c, a);
+        }
+        // OBE 2: jadikan pivot bernilai 1.
+        let pivot = m.get(row, col);
+        for c in 0..m.cols {
+            m.set(row, c, m.get(row, c) / pivot);
+        }
+        // OBE 3: nolkan entri lain pada kolom pivot.
+        for r in 0..m.rows {
+            if r == row {
+                continue;
+            }
+            let factor = m.get(r, col);
+            for c in 0..m.cols {
+                m.set(r, c, m.get(r, c) - factor * m.get(row, c));
+            }
+        }
+        pivots.push(col);
+        row += 1;
+    }
+    pivots
+}
+
 impl Matrix {
     pub fn new(rows: usize, cols: usize, data: Vec<f64>) -> Self {
         assert_eq!(rows.checked_mul(cols), Some(data.len()));
