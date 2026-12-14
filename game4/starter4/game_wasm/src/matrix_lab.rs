@@ -41,7 +41,43 @@ impl Matrix {
         todo!("Gunakan OBE dan perhitungkan pertukaran baris.")
     }
     pub fn inverse_gauss_jordan(&self) -> Option<Matrix> {
-        todo!("Gunakan eliminasi Gauss-Jordan. Periksa singularitas.")
+        if self.rows != self.cols {
+            return None;
+        }
+        let n = self.rows;
+        let mut a = self.clone();
+        // Mulai dari matriks identitas; setiap OBE pada A diterapkan juga ke sini.
+        let mut inv = Matrix::new(n, n, vec![0.0; n * n]);
+        for i in 0..n {
+            inv.set(i, i, 1.0);
+        }
+        for col in 0..n {
+            let pivot = (col..n)
+                .max_by(|&i, &j| a.get(i, col).abs().total_cmp(&a.get(j, col).abs()))?;
+            if a.get(pivot, col).abs() <= EPS {
+                return None; // singular
+            }
+            for k in 0..n {
+                a.data.swap(pivot * n + k, col * n + k);
+                inv.data.swap(pivot * n + k, col * n + k);
+            }
+            let p = a.get(col, col);
+            for k in 0..n {
+                a.set(col, k, a.get(col, k) / p);
+                inv.set(col, k, inv.get(col, k) / p);
+            }
+            for row in 0..n {
+                if row == col {
+                    continue;
+                }
+                let factor = a.get(row, col);
+                for k in 0..n {
+                    a.set(row, k, a.get(row, k) - factor * a.get(col, k));
+                    inv.set(row, k, inv.get(row, k) - factor * inv.get(col, k));
+                }
+            }
+        }
+        Some(inv)
     }
     pub fn rank_and_nullity(&self) -> (usize, usize) {
         todo!("Tentukan rank dan dimensi kernel.")
