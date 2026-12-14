@@ -45,3 +45,10 @@ Isi kolom bertanda `【...】` dan ganti `☐` dengan `✓` setelah bukti sesuai
 ## Pengumpulan
 
 Simpan jobsheet sebagai `Sprint05_NIM_Nama.docx`. Unggah jobsheet yang sudah terisi dan `tower.rs` beserta tes tambahan jika disimpan terpisah ke tugas **Sprint 05** di Microsoft Teams. Pilih **Turn in / Serahkan** dan periksa status penyerahan.
+
+
+## Pembagian tugas (Kelompok 2A)
+
+- Anin: eigenvalues_2x2, eigenspace_basis_2x2
+- Joce: gram_schmidt_3d, is_subspace_under_samples
+- Kyla: verify_eigenvector, apply_matrix_operator, apply_linear_transform
