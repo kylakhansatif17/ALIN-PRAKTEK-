@@ -43,8 +43,19 @@ pub fn apply_linear_transform(_col0: [f64; 2], _col1: [f64; 2], _v: [f64; 2]) ->
 ///
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
-pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
+    // Perkalian dua matriks 2 x 2: baris x dikali kolom y.
+    let kali = |x: Mat2, y: Mat2| -> Mat2 {
+        let mut hasil = [[0.0; 2]; 2];
+        for i in 0..2 {
+            for j in 0..2 {
+                hasil[i][j] = x[i][0] * y[0][j] + x[i][1] * y[1][j];
+            }
+        }
+        hasil
+    };
+    // Urutan penting: A dikali M dulu, baru dikali B dari kanan.
+    kali(kali(a, m), b)
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
