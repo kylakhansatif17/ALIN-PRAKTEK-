@@ -35,7 +35,13 @@ impl Matrix {
         todo!("Periksa dimensi dan hitung hasil perkalian matriks.")
     }
     pub fn transpose(&self) -> Matrix {
-        todo!("Tukarkan baris dengan kolom.")
+        let mut data = Vec::with_capacity(self.data.len());
+        for col in 0..self.cols {
+            for row in 0..self.rows {
+                data.push(self.get(row, col));
+            }
+        }
+        Matrix::new(self.cols, self.rows, data)
     }
     pub fn det_obe(&self) -> Option<f64> {
         if self.rows != self.cols {
