@@ -93,7 +93,7 @@ impl Matrix {
         }
         Some(out)
     }
-    
+
     pub fn transpose(&self) -> Matrix {
         todo!("Tukarkan baris dengan kolom.")
     }
@@ -103,8 +103,12 @@ impl Matrix {
     pub fn inverse_gauss_jordan(&self) -> Option<Matrix> {
         todo!("Gunakan eliminasi Gauss-Jordan. Periksa singularitas.")
     }
+    
     pub fn rank_and_nullity(&self) -> (usize, usize) {
-        todo!("Tentukan rank dan dimensi kernel.")
+        // Rank = banyak pivot, nulitas = banyak kolom - rank.
+        let mut m = self.clone();
+        let rank = rref(&mut m, self.cols).len();
+        (rank, self.cols - rank)
     }
 }
 
