@@ -145,3 +145,15 @@ fn persist_attempt(
 #[cfg(test)]
 #[path = "lab_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "lab_tests_anin.rs"]
+mod tests_anin;
+
+#[cfg(test)]
+#[path = "lab_tests_joce.rs"]
+mod tests_joce;
+
+#[cfg(test)]
+#[path = "lab_tests_kyla.rs"]
+mod tests_kyla;

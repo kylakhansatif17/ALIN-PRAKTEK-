@@ -60,3 +60,12 @@ pub fn cross_product_3d(_a: [f64; 3], _b: [f64; 3]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_anin;
+
+#[cfg(test)]
+mod tests_joce;
+
+#[cfg(test)]
+mod tests_kyla;
