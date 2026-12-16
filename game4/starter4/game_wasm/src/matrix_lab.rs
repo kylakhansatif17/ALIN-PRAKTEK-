@@ -183,15 +183,102 @@ impl Matrix {
     }
 }
 
-pub fn solve_spl_non_homogen(_a: &Matrix, _b: &[f64]) -> NonHomogenSolution {
-    todo!("Bedakan solusi unik, tak hingga, dan sistem tidak konsisten.")
+pub fn solve_spl_non_homogen(a: &Matrix, b: &[f64]) -> NonHomogenSolution {
+    // Pastikan jumlah baris matriks sesuai dengan panjang vektor b.
+    assert_eq!(a.rows, b.len());
+
+    // Membentuk matriks augmented [A | b].
+    let mut data = Vec::with_capacity(a.rows * (a.cols + 1));
+
+    for (i, &nilai_b) in b.iter().enumerate() {
+        for j in 0..a.cols {
+            data.push(a.get(i, j));
+        }
+        data.push(nilai_b);
+    }
+
+    let mut augmented = Matrix::new(a.rows, a.cols + 1, data);
+
+    // Melakukan eliminasi Gauss-Jordan menggunakan fungsi rref.
+    let pivots = rref(&mut augmented, a.cols);
+
+    // Memeriksa apakah terdapat baris [0 ... 0 | c] dengan c != 0.
+    for i in 0..a.rows {
+        let semua_nol = (0..a.cols)
+            .all(|j| augmented.get(i, j).abs() <= EPS);
+
+        if semua_nol && augmented.get(i, a.cols).abs() > EPS {
+            return NonHomogenSolution::Inconsistent;
+        }
+    }
+
+    // Jika terdapat variabel bebas, solusi tak hingga.
+    if pivots.len() < a.cols {
+        return NonHomogenSolution::Infinite;
+    }
+
+    // Jika setiap variabel memiliki pivot, solusi unik.
+    let mut solusi = vec![0.0; a.cols];
+
+    for (i, &kolom) in pivots.iter().enumerate() {
+        solusi[kolom] = augmented.get(i, a.cols);
+    }
+
+    NonHomogenSolution::Unique(solusi)
 }
-pub fn solve_spl_homogen(_a: &Matrix) -> HomogenSolution {
-    todo!("Jika ada variabel bebas, kembalikan satu vektor kernel bukan nol.")
+pub fn solve_spl_homogen(a: &Matrix) -> HomogenSolution {
+    // Menyalin matriks agar matriks asli tidak berubah.
+    let mut matriks = a.clone();
+
+    // Melakukan eliminasi Gauss-Jordan.
+    let pivots = rref(&mut matriks, a.cols);
+
+    // Jika semua kolom memiliki pivot, hanya ada solusi trivial.
+    if pivots.len() == a.cols {
+        return HomogenSolution::TrivialOnly;
+    }
+
+    // Mencari kolom pertama yang merupakan variabel bebas.
+    let kolom_bebas = (0..a.cols)
+        .find(|col| !pivots.contains(col))
+        .expect("Harus ada variabel bebas");
+
+    // Membentuk vektor solusi awal dengan semua elemen nol.
+    let mut solusi = vec![0.0; a.cols];
+
+    // Menetapkan satu variabel bebas bernilai 1.
+    solusi[kolom_bebas] = 1.0;
+
+    // Menghitung nilai variabel pivot berdasarkan hasil RREF.
+    for (i, &kolom_pivot) in pivots.iter().enumerate() {
+        solusi[kolom_pivot] = -matriks.get(i, kolom_bebas);
+    }
+
+    // Mengembalikan satu solusi nontrivial.
+    HomogenSolution::NonTrivial(solusi)
 }
-pub fn cross_product_3d(_a: [f64; 3], _b: [f64; 3]) -> [f64; 3] {
-    todo!("Hitung hasil kali silang dengan kaidah tangan kanan.")
+pub fn cross_product_3d(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    // Menghitung komponen x dari hasil kali silang.
+    let x = a[1] * b[2] - a[2] * b[1];
+
+    // Menghitung komponen y dari hasil kali silang.
+    let y = a[2] * b[0] - a[0] * b[2];
+
+    // Menghitung komponen z dari hasil kali silang.
+    let z = a[0] * b[1] - a[1] * b[0];
+
+    // Mengembalikan vektor yang tegak lurus terhadap a dan b.
+    [x, y, z]
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_anin;
+
+#[cfg(test)]
+mod tests_joce;
+
+#[cfg(test)]
+mod tests_kyla;

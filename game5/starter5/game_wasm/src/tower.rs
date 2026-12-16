@@ -108,3 +108,12 @@ pub fn verify_eigenvector(a: Mat2, lambda: f64, v: [f64; 2], tol: f64) -> bool {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod tests_anin;
+
+#[cfg(test)]
+mod tests_joce;
+
+#[cfg(test)]
+mod tests_kyla;
