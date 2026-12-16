@@ -3,6 +3,25 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+// Menghitung hasil kali titik dua vektor tiga dimensi.
+fn dot(a: Vec3, b: Vec3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+// Menghitung panjang atau norma vektor tiga dimensi.
+fn norm(v: Vec3) -> f64 {
+    v[0].hypot(v[1]).hypot(v[2])
+}
+
+// Mengalikan setiap komponen vektor dengan skalar.
+fn scale(v: Vec3, k: f64) -> Vec3 {
+    [
+        v[0] * k,
+        v[1] * k,
+        v[2] * k,
+    ]
+}
+
 /// PROGRAM 8 (Minggu 10): Periksa syarat subruang pada sampel.
 ///
 /// `in_set` adalah aturan keanggotaan himpunan bagian dari R^3.
