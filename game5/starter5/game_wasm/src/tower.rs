@@ -3,6 +3,14 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+fn trace_2x2(a: Mat2) -> f64 {
+    a[0][0] + a[1][1]
+}
+
+fn det_2x2(a: Mat2) -> f64 {
+    a[0][0] * a[1][1] - a[0][1] * a[1][0]
+}
+
 // Menghitung hasil kali titik dua vektor tiga dimensi.
 fn dot(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -153,8 +161,20 @@ pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
 /// `det(A - lambda I) = lambda^2 - tr(A) lambda + det(A) = 0`.
 /// Kembalikan `Some((kecil, besar))` terurut menaik. Diskriminan dalam toleransi
 /// EPS dianggap nol. Kembalikan `None` jika nilai eigen kompleks atau masukan tak hingga.
-pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
-    todo!("Hitung trace dan determinan, lalu selesaikan persamaan kuadratnya.")
+pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
+    if !a.iter().flatten().all(|x| x.is_finite()) {
+        return None;
+    }
+    let tr = trace_2x2(a);
+    let mut disc = tr * tr - 4.0 * det_2x2(a);
+    if disc.abs() <= EPS {
+        disc = 0.0;
+    }
+    if disc < 0.0 {
+        return None; // nilai eigen kompleks
+    }
+    let root = disc.sqrt();
+    Some(((tr - root) / 2.0, (tr + root) / 2.0))
 }
 
 /// MINGGU 14: Satu vektor basis ruang eigen untuk `lambda`, yaitu penyelesaian
@@ -162,8 +182,24 @@ pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
 ///
 /// Kembalikan `None` jika `lambda` bukan nilai eigen dari A.
 /// Kelipatan skalar tak nol dari vektor eigen juga merupakan jawaban yang benar.
-pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
-    todo!("Bentuk A - lambda I, lalu cari satu penyelesaian tak nol.")
+pub fn eigenspace_basis_2x2(a: Mat2, lambda: f64) -> Option<[f64; 2]> {
+    if !lambda.is_finite() || !a.iter().flatten().all(|x| x.is_finite()) {
+        return None;
+    }
+    // B = A - lambda I
+    let b = [[a[0][0] - lambda, a[0][1]], [a[1][0], a[1][1] - lambda]];
+    let det = det_2x2(b);
+    if det.is_nan() || det.abs() > EPS {
+        return None; // lambda bukan nilai eigen
+    }
+    // Ambil baris B yang bukan nol; vektor [-q, p] tegak lurus terhadap [p, q].
+    for [p, q] in b {
+        if p.abs() > EPS || q.abs() > EPS {
+            return Some([-q, p]);
+        }
+    }
+    // B = 0: semua vektor tak nol adalah vektor eigen.
+    Some([1.0, 0.0])
 }
 
 /// MINGGU 14: Periksa apakah `v` bukan nol adalah vektor eigen untuk `lambda`.
