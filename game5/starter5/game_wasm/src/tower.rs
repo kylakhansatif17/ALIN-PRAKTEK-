@@ -47,8 +47,40 @@ pub fn is_subspace_under_samples(
 /// Tanda tiap vektor basis bebas.
 /// Kembalikan `None` jika ada residual yang normanya <= EPS atau ada masukan
 /// yang tidak berhingga.
-pub fn gram_schmidt_3d(_v1: Vec3, _v2: Vec3, _v3: Vec3) -> Option<[Vec3; 3]> {
-    todo!("Kurangi proyeksi pada basis yang sudah ortonormal, lalu normalisasi tiap vektor.")
+pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
+    // Menyiapkan tempat untuk menyimpan tiga vektor basis ortonormal.
+    let mut basis = [[0.0; 3]; 3];
+
+    // Memproses setiap vektor secara berurutan.
+    for (i, mut sisa) in [v1, v2, v3].iter().copied().enumerate() {
+        // Menolak vektor yang mengandung NaN atau infinity.
+        if !sisa.iter().all(|x| x.is_finite()) {
+            return None;
+        }
+
+        // Mengurangi proyeksi terhadap basis yang sudah terbentuk.
+        for &e in &basis[..i] {
+            let proyeksi = scale(e, dot(sisa, e));
+
+            for j in 0..3 {
+                sisa[j] -= proyeksi[j];
+            }
+        }
+
+        // Menghitung panjang vektor hasil ortogonalisasi.
+        let panjang = norm(sisa);
+
+        // Menolak vektor tidak valid atau bergantung linear.
+        if !panjang.is_finite() || panjang <= EPS {
+            return None;
+        }
+
+        // Normalisasi agar panjang vektor menjadi satu.
+        basis[i] = scale(sisa, 1.0 / panjang);
+    }
+
+    // Mengembalikan tiga vektor basis ortonormal.
+    Some(basis)
 }
 
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
