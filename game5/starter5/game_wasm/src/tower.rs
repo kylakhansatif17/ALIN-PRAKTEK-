@@ -161,8 +161,20 @@ pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
 /// `det(A - lambda I) = lambda^2 - tr(A) lambda + det(A) = 0`.
 /// Kembalikan `Some((kecil, besar))` terurut menaik. Diskriminan dalam toleransi
 /// EPS dianggap nol. Kembalikan `None` jika nilai eigen kompleks atau masukan tak hingga.
-pub fn eigenvalues_2x2(_a: Mat2) -> Option<(f64, f64)> {
-    todo!("Hitung trace dan determinan, lalu selesaikan persamaan kuadratnya.")
+pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
+    if !a.iter().flatten().all(|x| x.is_finite()) {
+        return None;
+    }
+    let tr = trace_2x2(a);
+    let mut disc = tr * tr - 4.0 * det_2x2(a);
+    if disc.abs() <= EPS {
+        disc = 0.0;
+    }
+    if disc < 0.0 {
+        return None; // nilai eigen kompleks
+    }
+    let root = disc.sqrt();
+    Some(((tr - root) / 2.0, (tr + root) / 2.0))
 }
 
 /// MINGGU 14: Satu vektor basis ruang eigen untuk `lambda`, yaitu penyelesaian
