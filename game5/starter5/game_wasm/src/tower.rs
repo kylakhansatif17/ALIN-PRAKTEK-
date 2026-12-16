@@ -35,16 +35,30 @@ pub fn gram_schmidt_3d(_v1: Vec3, _v2: Vec3, _v3: Vec3) -> Option<[Vec3; 3]> {
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
 ///
 /// `col0` dan `col1` adalah kolom pertama dan kedua dari A.
-pub fn apply_linear_transform(_col0: [f64; 2], _col1: [f64; 2], _v: [f64; 2]) -> [f64; 2] {
-    todo!("Hitung col0 * v[0] + col1 * v[1].")
+pub fn apply_linear_transform(col0: [f64; 2], col1: [f64; 2], v: [f64; 2]) -> [f64; 2] {
+    // A v = v[0] * (kolom pertama) + v[1] * (kolom kedua).
+    [
+        col0[0] * v[0] + col1[0] * v[1],
+        col0[1] * v[0] + col1[1] * v[1],
+    ]
 }
-
 /// Transformasi linear pada ruang matriks 2 x 2, T(M) = A M B.
 ///
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
-pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
+    // Perkalian dua matriks 2 x 2: baris x dikali kolom y.
+    let kali = |x: Mat2, y: Mat2| -> Mat2 {
+        let mut hasil = [[0.0; 2]; 2];
+        for i in 0..2 {
+            for j in 0..2 {
+                hasil[i][j] = x[i][0] * y[0][j] + x[i][1] * y[1][j];
+            }
+        }
+        hasil
+    };
+    // Urutan penting: A dikali M dulu, baru dikali B dari kanan.
+    kali(kali(a, m), b)
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
@@ -71,8 +85,25 @@ pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
 /// Di atas ambang norma tersebut, toleransi residu bersifat relatif terhadap
 /// skala vektor. Kembalikan `false` jika ada masukan yang tidak berhingga
 /// atau jika `tol < 0`.
-pub fn verify_eigenvector(_a: Mat2, _lambda: f64, _v: [f64; 2], _tol: f64) -> bool {
-    todo!("Periksa ||A v - lambda v|| relatif terhadap ||v||.")
+pub fn verify_eigenvector(a: Mat2, lambda: f64, v: [f64; 2], tol: f64) -> bool {
+    let semua_berhingga = a.iter().flatten().chain(v.iter()).all(|x| x.is_finite());
+    if !semua_berhingga || !lambda.is_finite() || !tol.is_finite() || tol < 0.0 {
+        return false;
+    }
+    // Skala v dengan entri terbesarnya supaya A v tidak meluap.
+    let skala = v[0].abs().max(v[1].abs());
+    if skala == 0.0 {
+        return false;
+    }
+    let w = [v[0] / skala, v[1] / skala];
+    let norm_w = w[0].hypot(w[1]);
+    // Syarat ||v|| > EPS (vektor nol bukan vektor eigen).
+    if norm_w * skala <= EPS {
+        return false;
+    }
+    let rx = a[0][0] * w[0] + a[0][1] * w[1] - lambda * w[0];
+    let ry = a[1][0] * w[0] + a[1][1] * w[1] - lambda * w[1];
+    rx.hypot(ry) <= tol * norm_w
 }
 
 #[cfg(test)]

@@ -18,6 +18,53 @@ pub enum HomogenSolution {
     NonTrivial(Vec<f64>),
 }
 
+/// Eliminasi Gauss-Jordan: ubah `m` menjadi bentuk eselon baris tereduksi.
+/// Pivot hanya dicari pada `pivot_cols` kolom pertama.
+/// Mengembalikan indeks kolom pivot, berurutan dari baris teratas.
+fn rref(m: &mut Matrix, pivot_cols: usize) -> Vec<usize> {
+    let mut pivots = Vec::new();
+    let mut row = 0;
+    for col in 0..pivot_cols {
+        if row == m.rows {
+            break;
+        }
+        // Pilih baris dengan nilai mutlak terbesar sebagai pivot.
+        let mut best = row;
+        for r in row + 1..m.rows {
+            if m.get(r, col).abs() > m.get(best, col).abs() {
+                best = r;
+            }
+        }
+        if m.get(best, col).abs() <= EPS {
+            continue;
+        }
+        // OBE 1: tukar baris pivot ke atas.
+        for c in 0..m.cols {
+            let (a, b) = (m.get(row, c), m.get(best, c));
+            m.set(row, c, b);
+            m.set(best, c, a);
+        }
+        // OBE 2: jadikan pivot bernilai 1.
+        let pivot = m.get(row, col);
+        for c in 0..m.cols {
+            m.set(row, c, m.get(row, c) / pivot);
+        }
+        // OBE 3: nolkan entri lain pada kolom pivot.
+        for r in 0..m.rows {
+            if r == row {
+                continue;
+            }
+            let factor = m.get(r, col);
+            for c in 0..m.cols {
+                m.set(r, c, m.get(r, c) - factor * m.get(row, c));
+            }
+        }
+        pivots.push(col);
+        row += 1;
+    }
+    pivots
+}
+
 impl Matrix {
     pub fn new(rows: usize, cols: usize, data: Vec<f64>) -> Self {
         assert_eq!(rows.checked_mul(cols), Some(data.len()));
@@ -31,20 +78,108 @@ impl Matrix {
         assert!(row < self.rows && col < self.cols);
         self.data[row * self.cols + col] = value;
     }
-    pub fn multiply(&self, _rhs: &Matrix) -> Option<Matrix> {
-        todo!("Periksa dimensi dan hitung hasil perkalian matriks.")
+        pub fn multiply(&self, rhs: &Matrix) -> Option<Matrix> {
+        // Jumlah kolom A harus sama dengan jumlah baris B.
+        if self.cols != rhs.rows {
+            return None;
+        }
+        let mut out = Matrix::new(self.rows, rhs.cols, vec![0.0; self.rows * rhs.cols]);
+        for i in 0..self.rows {
+            for j in 0..rhs.cols {
+                // Entri (i, j) = baris i dari A dikali kolom j dari B.
+                let sum = (0..self.cols).map(|k| self.get(i, k) * rhs.get(k, j)).sum();
+                out.set(i, j, sum);
+            }
+        }
+        Some(out)
     }
+
     pub fn transpose(&self) -> Matrix {
-        todo!("Tukarkan baris dengan kolom.")
+        let mut data = Vec::with_capacity(self.data.len());
+        for col in 0..self.cols {
+            for row in 0..self.rows {
+                data.push(self.get(row, col));
+            }
+        }
+        Matrix::new(self.cols, self.rows, data)
     }
     pub fn det_obe(&self) -> Option<f64> {
-        todo!("Gunakan OBE dan perhitungkan pertukaran baris.")
+        if self.rows != self.cols {
+            return None;
+        }
+        let n = self.rows;
+        let mut a = self.clone();
+        let mut det = 1.0;
+        for col in 0..n {
+            // Pilih pivot dengan nilai mutlak terbesar di kolom ini.
+            let pivot = (col..n)
+                .max_by(|&i, &j| a.get(i, col).abs().total_cmp(&a.get(j, col).abs()))?;
+            if a.get(pivot, col).abs() <= EPS {
+                return Some(0.0);
+            }
+            if pivot != col {
+                for k in 0..n {
+                    a.data.swap(pivot * n + k, col * n + k);
+                }
+                det = -det; // tukar baris membalik tanda determinan
+            }
+            let p = a.get(col, col);
+            det *= p;
+            for row in col + 1..n {
+                let factor = a.get(row, col) / p;
+                for k in col..n {
+                    let value = a.get(row, k) - factor * a.get(col, k);
+                    a.set(row, k, value);
+                }
+            }
+        }
+        Some(det)
     }
     pub fn inverse_gauss_jordan(&self) -> Option<Matrix> {
-        todo!("Gunakan eliminasi Gauss-Jordan. Periksa singularitas.")
+        if self.rows != self.cols {
+            return None;
+        }
+        let n = self.rows;
+        let mut a = self.clone();
+        // Mulai dari matriks identitas; setiap OBE pada A diterapkan juga ke sini.
+        let mut inv = Matrix::new(n, n, vec![0.0; n * n]);
+        for i in 0..n {
+            inv.set(i, i, 1.0);
+        }
+        for col in 0..n {
+            let pivot = (col..n)
+                .max_by(|&i, &j| a.get(i, col).abs().total_cmp(&a.get(j, col).abs()))?;
+            if a.get(pivot, col).abs() <= EPS {
+                return None; // singular
+            }
+            for k in 0..n {
+                a.data.swap(pivot * n + k, col * n + k);
+                inv.data.swap(pivot * n + k, col * n + k);
+            }
+            let p = a.get(col, col);
+            for k in 0..n {
+                a.set(col, k, a.get(col, k) / p);
+                inv.set(col, k, inv.get(col, k) / p);
+            }
+            for row in 0..n {
+                if row == col {
+                    continue;
+                }
+                let factor = a.get(row, col);
+                for k in 0..n {
+                    a.set(row, k, a.get(row, k) - factor * a.get(col, k));
+                    inv.set(row, k, inv.get(row, k) - factor * inv.get(col, k));
+                }
+            }
+        }
+        Some(inv)
     }
+    
     pub fn rank_and_nullity(&self) -> (usize, usize) {
-        todo!("Tentukan rank dan dimensi kernel.")
+        // Rank = banyak pivot, nulitas = banyak kolom - rank.
+        let mut m = self.clone();
+        let rank = rref(&mut m, self.cols).len();
+        (rank, self.cols - rank)
     }
 }
 
