@@ -33,11 +33,47 @@ fn scale(v: Vec3, k: f64) -> Vec3 {
 /// Sampel yang bukan anggota diabaikan. Skalar `NaN` atau ±∞ membuat hasil `false`.
 /// Hasil `true` hanya berlaku untuk sampel yang diperiksa.
 pub fn is_subspace_under_samples(
-    _in_set: impl Fn(Vec3) -> bool,
-    _samples: &[Vec3],
-    _scalars: &[f64],
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
 ) -> bool {
-    todo!("Periksa vektor nol, kemudian penjumlahan dan perkalian skalar pada setiap sampel anggota.")
+    // Memeriksa keberadaan vektor nol dan validitas skalar.
+    if !in_set([0.0; 3]) || scalars.iter().any(|k| !k.is_finite()) {
+        return false;
+    }
+
+    // Menyaring sampel yang merupakan anggota himpunan.
+    let anggota: Vec<Vec3> = samples
+        .iter()
+        .copied()
+        .filter(|&v| in_set(v))
+        .collect();
+
+    // Memeriksa setiap vektor anggota himpunan.
+    for &u in &anggota {
+        // Memeriksa sifat tertutup terhadap penjumlahan.
+        for &v in &anggota {
+            let jumlah = [
+                u[0] + v[0],
+                u[1] + v[1],
+                u[2] + v[2],
+            ];
+
+            if !in_set(jumlah) {
+                return false;
+            }
+        }
+
+        // Memeriksa sifat tertutup terhadap perkalian skalar.
+        for &k in scalars {
+            if !in_set(scale(u, k)) {
+                return false;
+            }
+        }
+    }
+
+    // Seluruh syarat subruang terpenuhi pada sampel.
+    true
 }
 
 /// PROGRAM 10 (Minggu 12): Ortogonalisasi dan normalisasi Gram-Schmidt di R^3.
