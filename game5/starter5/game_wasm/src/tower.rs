@@ -3,6 +3,14 @@ pub const EPS: f64 = 1e-6;
 pub type Mat2 = [[f64; 2]; 2];
 pub type Vec3 = [f64; 3];
 
+fn trace_2x2(a: Mat2) -> f64 {
+    a[0][0] + a[1][1]
+}
+
+fn det_2x2(a: Mat2) -> f64 {
+    a[0][0] * a[1][1] - a[0][1] * a[1][0]
+}
+
 // Menghitung hasil kali titik dua vektor tiga dimensi.
 fn dot(a: Vec3, b: Vec3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
