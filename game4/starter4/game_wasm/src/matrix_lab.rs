@@ -183,8 +183,48 @@ impl Matrix {
     }
 }
 
-pub fn solve_spl_non_homogen(_a: &Matrix, _b: &[f64]) -> NonHomogenSolution {
-    todo!("Bedakan solusi unik, tak hingga, dan sistem tidak konsisten.")
+pub fn solve_spl_non_homogen(a: &Matrix, b: &[f64]) -> NonHomogenSolution {
+    // Pastikan jumlah baris matriks sesuai dengan panjang vektor b.
+    assert_eq!(a.rows, b.len());
+
+    // Membentuk matriks augmented [A | b].
+    let mut data = Vec::with_capacity(a.rows * (a.cols + 1));
+
+    for (i, &nilai_b) in b.iter().enumerate() {
+        for j in 0..a.cols {
+            data.push(a.get(i, j));
+        }
+        data.push(nilai_b);
+    }
+
+    let mut augmented = Matrix::new(a.rows, a.cols + 1, data);
+
+    // Melakukan eliminasi Gauss-Jordan menggunakan fungsi rref.
+    let pivots = rref(&mut augmented, a.cols);
+
+    // Memeriksa apakah terdapat baris [0 ... 0 | c] dengan c != 0.
+    for i in 0..a.rows {
+        let semua_nol = (0..a.cols)
+            .all(|j| augmented.get(i, j).abs() <= EPS);
+
+        if semua_nol && augmented.get(i, a.cols).abs() > EPS {
+            return NonHomogenSolution::Inconsistent;
+        }
+    }
+
+    // Jika terdapat variabel bebas, solusi tak hingga.
+    if pivots.len() < a.cols {
+        return NonHomogenSolution::Infinite;
+    }
+
+    // Jika setiap variabel memiliki pivot, solusi unik.
+    let mut solusi = vec![0.0; a.cols];
+
+    for (i, &kolom) in pivots.iter().enumerate() {
+        solusi[kolom] = augmented.get(i, a.cols);
+    }
+
+    NonHomogenSolution::Unique(solusi)
 }
 pub fn solve_spl_homogen(_a: &Matrix) -> HomogenSolution {
     todo!("Jika ada variabel bebas, kembalikan satu vektor kernel bukan nol.")
