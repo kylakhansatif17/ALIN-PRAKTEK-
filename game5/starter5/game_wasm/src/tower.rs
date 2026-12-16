@@ -182,8 +182,24 @@ pub fn eigenvalues_2x2(a: Mat2) -> Option<(f64, f64)> {
 ///
 /// Kembalikan `None` jika `lambda` bukan nilai eigen dari A.
 /// Kelipatan skalar tak nol dari vektor eigen juga merupakan jawaban yang benar.
-pub fn eigenspace_basis_2x2(_a: Mat2, _lambda: f64) -> Option<[f64; 2]> {
-    todo!("Bentuk A - lambda I, lalu cari satu penyelesaian tak nol.")
+pub fn eigenspace_basis_2x2(a: Mat2, lambda: f64) -> Option<[f64; 2]> {
+    if !lambda.is_finite() || !a.iter().flatten().all(|x| x.is_finite()) {
+        return None;
+    }
+    // B = A - lambda I
+    let b = [[a[0][0] - lambda, a[0][1]], [a[1][0], a[1][1] - lambda]];
+    let det = det_2x2(b);
+    if det.is_nan() || det.abs() > EPS {
+        return None; // lambda bukan nilai eigen
+    }
+    // Ambil baris B yang bukan nol; vektor [-q, p] tegak lurus terhadap [p, q].
+    for [p, q] in b {
+        if p.abs() > EPS || q.abs() > EPS {
+            return Some([-q, p]);
+        }
+    }
+    // B = 0: semua vektor tak nol adalah vektor eigen.
+    Some([1.0, 0.0])
 }
 
 /// MINGGU 14: Periksa apakah `v` bukan nol adalah vektor eigen untuk `lambda`.
