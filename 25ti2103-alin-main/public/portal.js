@@ -27,6 +27,8 @@
     1: { name: 'Game 1 · Lantai Es dan Angin', port: 3000 },
     2: { name: 'Game 2 · Jembatan Vektor', port: 3001 },
     3: { name: 'Game 3 · Pelataran Menara', port: 43104 },
+    4: { name: 'Game 4 · Laboratorium Matriks', port: 43106 },
+    5: { name: 'Game 5 · Puncak Menara', port: 43108 },
   };
 
   // Lokasi portal keluar di tiap game (petak), dan game tujuannya.
@@ -34,7 +36,7 @@
   const PORTALS = {
     1: { next: 2, tx: PORTAL_TILE[1][0], ty: PORTAL_TILE[1][1], kind: 'pixel', mapW: 240, mapH: 160 },
     2: { next: 3, tx: PORTAL_TILE[2][0], ty: PORTAL_TILE[2][1], kind: 'pixel', mapW: 384, mapH: 256 },
-    3: { next: 1, tx: PORTAL_TILE[3][0], ty: PORTAL_TILE[3][1], kind: 'tile' },
+    3: { next: 4, tx: PORTAL_TILE[3][0], ty: PORTAL_TILE[3][1], kind: 'tile' },
   };
 
   const portal = PORTALS[current];
@@ -182,7 +184,7 @@
     bar.setAttribute('aria-label', 'Pindah game');
     bar.style.cssText = 'position:fixed;right:6px;bottom:6px;z-index:40;display:flex;gap:6px;' +
       'font:11px monospace;background:#1a1b26cc;border:1px solid #414868;border-radius:6px;padding:4px 8px;';
-    for (const id of [1, 2, 3]) {
+    for (const id of [1, 2, 3, 4, 5]) {
       const item = document.createElement(id === current ? 'span' : 'a');
       item.textContent = `G${id}`;
       item.title = GAMES[id].name;
